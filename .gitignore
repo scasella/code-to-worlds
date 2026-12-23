@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.ruff_cache/
+verify/renders/
+verify/*_prompt.md
+verify/*_report.md
+verify/blender_mcp_config.json
+*.blend1
+*.blend2
+node_modules/

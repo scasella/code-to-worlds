@@ -1,0 +1,470 @@
+{
+  "all_passed": true,
+  "summary": {
+    "duration_s": 3.0,
+    "fps": 24,
+    "n_frames": 72,
+    "time_scale": 12.5,
+    "physical_duration_s": 0.24,
+    "capture_fps": 300.0,
+    "t_detach_s": 1.6541666666666666,
+    "t_detach_film_s": 1.6541666666666666,
+    "t_detach_phys_s": 0.13233333333333333,
+    "detach_frame": 40,
+    "detach_substep": 397,
+    "bond_number_static": 0.6808214114010989,
+    "bond_number_detach": 0.9319863452623388,
+    "bond_number_critical": 0.9266666666666665,
+    "loaded_acc_at_release_mps2": 3.619051868695074,
+    "capillary_length_mm": 2.7268793009732133,
+    "capillary_time_ms": 12.496067375884195,
+    "neck_duration_phys_s": 0.039987415602829424,
+    "neck_duration_frames": 11.996224680848828,
+    "rayleigh_f2_hz": 36.72858786371059,
+    "rayleigh_f3_hz": 63.61578027020438,
+    "gamma2_per_s": 1.017557048629884,
+    "gamma3_per_s": 2.849159736163675,
+    "leaf_f1_hz": 10.2,
+    "recoil_amplitude_mm": 3.8297168129032553,
+    "max_tip_deflection_mm": 2.5495679505123,
+    "drop_distance_mm": 63.79144309441961,
+    "visible_frame_drop_mm": 60.413063318766696,
+    "satellite_radii_mm": [
+      0.44042260963149715,
+      0.305371981866927
+    ]
+  },
+  "fine_substeps": {
+    "count": 720,
+    "dt_phys_s": 0.0003333333333333333,
+    "samples_per_frame": 10
+  },
+  "checks": {
+    "sample_count": {
+      "value": 720.0,
+      "comparison": "==",
+      "threshold": 720.0,
+      "passed": true
+    },
+    "film_samples": {
+      "value": 72.0,
+      "comparison": "==",
+      "threshold": 72.0,
+      "passed": true
+    },
+    "time_error_s": {
+      "value": 4.440892098500626e-16,
+      "comparison": "<",
+      "threshold": 1e-14,
+      "passed": true
+    },
+    "frame_decimation_errors": {
+      "value": 0.0,
+      "comparison": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "phase_errors": {
+      "value": 0.0,
+      "comparison": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "finite": {
+      "value": 1.0,
+      "comparison": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    "effective_bond_error": {
+      "value": 4.440892098500626e-16,
+      "comparison": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "largest_prior_bond": {
+      "value": 0.9234898542426335,
+      "comparison": "<",
+      "threshold": 0.9266666666666666,
+      "passed": true
+    },
+    "rupture_bond": {
+      "value": 0.9319863452623388,
+      "comparison": ">=",
+      "threshold": 0.9266666666666666,
+      "passed": true
+    },
+    "minimum_attached_neck_m": {
+      "value": 4.8101224727126664e-05,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "largest_neck_increase_m": {
+      "value": 0.0,
+      "comparison": "<",
+      "threshold": 1e-15,
+      "passed": true
+    },
+    "ruptured_neck_m": {
+      "value": 0.0,
+      "comparison": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "similarity_samples": {
+      "value": 119.0,
+      "comparison": ">=",
+      "threshold": 110.0,
+      "passed": true
+    },
+    "neck_length_gain_m": {
+      "value": 0.0024974857135135545,
+      "comparison": ">",
+      "threshold": 0.001,
+      "passed": true
+    },
+    "neck_similarity_relative_spread": {
+      "value": 3.4675543807497983e-16,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "unloading_jump_error_mps2": {
+      "value": 8.881784197001252e-15,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "upward_acceleration_mps2": {
+      "value": 12.33242002456543,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "clamp_displacement_m": {
+      "value": 0.0,
+      "comparison": "<",
+      "threshold": 1e-14,
+      "passed": true
+    },
+    "tip_deflection_m": {
+      "value": 0.002549567950512299,
+      "comparison": ">=",
+      "threshold": 0.0015,
+      "passed": true
+    },
+    "upward_recoil_m": {
+      "value": 0.0038297168129032555,
+      "comparison": ">=",
+      "threshold": 0.00025,
+      "passed": true
+    },
+    "young_laplace_dimensionless": {
+      "value": 2.3787810679982936e-09,
+      "comparison": "<",
+      "threshold": 1e-06,
+      "passed": true
+    },
+    "arc_speed_error": {
+      "value": 2.5926816249466356e-11,
+      "comparison": "<",
+      "threshold": 1e-06,
+      "passed": true
+    },
+    "attached_volume_relative": {
+      "value": 7.105427357601002e-15,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "profile_integral_relative": {
+      "value": 1.6418422177366665e-11,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "profile_trapezoid_relative": {
+      "value": 9.172285280190096e-06,
+      "comparison": "<",
+      "threshold": 0.0001,
+      "passed": true
+    },
+    "profile_min_depth_step_m": {
+      "value": 4.105251978029495e-08,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "profile_waist_error_m": {
+      "value": 0.0,
+      "comparison": "<",
+      "threshold": 1e-13,
+      "passed": true
+    },
+    "attached_clearance_m": {
+      "value": 0.0,
+      "comparison": ">=",
+      "threshold": -1e-06,
+      "passed": true
+    },
+    "contact_gap_m": {
+      "value": 0.0,
+      "comparison": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "contact_anchor_error_m": {
+      "value": 0.0,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "residual_contact_m": {
+      "value": 0.0,
+      "comparison": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "residual_min_height_m": {
+      "value": 0.0010929154816563828,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "residual_min_base_m": {
+      "value": 0.0002733689116523224,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "residual_volume_relative": {
+      "value": 4.440892098500626e-16,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "hero_volume_relative": {
+      "value": 1.3322676295501878e-15,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "declared_hero_volume_relative": {
+      "value": 1.3322676295501878e-15,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "minimum_radius_over_R0": {
+      "value": 0.8141817861912438,
+      "comparison": ">",
+      "threshold": 0.55,
+      "passed": true
+    },
+    "peak_quadrupole": {
+      "value": 0.136,
+      "comparison": ">=",
+      "threshold": 0.1,
+      "passed": true
+    },
+    "a2_analytic_error": {
+      "value": 0.0,
+      "comparison": "<",
+      "threshold": 1e-06,
+      "passed": true
+    },
+    "a3_analytic_error": {
+      "value": 0.0,
+      "comparison": "<",
+      "threshold": 1e-06,
+      "passed": true
+    },
+    "hero_newton_error_mps2": {
+      "value": 1.7763568394002505e-15,
+      "comparison": "<",
+      "threshold": 1e-08,
+      "passed": true
+    },
+    "hero_velocity_integral_mps": {
+      "value": 9.693321405962463e-11,
+      "comparison": "<",
+      "threshold": 1e-08,
+      "passed": true
+    },
+    "hero_position_integral_m": {
+      "value": 7.175452127004128e-12,
+      "comparison": "<",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "hero_detached_clearance_m": {
+      "value": 0.003516819792528575,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "hero_residual_clearance_m": {
+      "value": 0.002205013356678289,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "hero_flight_jerk_mps3": {
+      "value": 2.3248484543891834,
+      "comparison": "<",
+      "threshold": 100.0,
+      "passed": true
+    },
+    "sat0_volume_relative": {
+      "value": 8.881784197001252e-16,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "sat0_newton_error_mps2": {
+      "value": 1.7763568394002505e-15,
+      "comparison": "<",
+      "threshold": 1e-08,
+      "passed": true
+    },
+    "sat0_velocity_integral_mps": {
+      "value": 1.001986451708986e-09,
+      "comparison": "<",
+      "threshold": 1e-08,
+      "passed": true
+    },
+    "sat0_position_integral_m": {
+      "value": 5.6093566369510434e-11,
+      "comparison": "<",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "sat0_detached_clearance_m": {
+      "value": 0.002299122387250116,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "sat0_residual_clearance_m": {
+      "value": 0.0010110352503466082,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "sat0_flight_jerk_mps3": {
+      "value": 18.174317778186122,
+      "comparison": "<",
+      "threshold": 100.0,
+      "passed": true
+    },
+    "sat1_volume_relative": {
+      "value": 8.881784197001252e-16,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "sat1_newton_error_mps2": {
+      "value": 3.552713678800501e-15,
+      "comparison": "<",
+      "threshold": 1e-08,
+      "passed": true
+    },
+    "sat1_velocity_integral_mps": {
+      "value": 2.1000859189677923e-09,
+      "comparison": "<",
+      "threshold": 1e-08,
+      "passed": true
+    },
+    "sat1_position_integral_m": {
+      "value": 8.268737593502412e-11,
+      "comparison": "<",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "sat1_detached_clearance_m": {
+      "value": 0.0015100886909410823,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "sat1_residual_clearance_m": {
+      "value": 0.0002669228807219155,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "sat1_flight_jerk_mps3": {
+      "value": 26.790706513608598,
+      "comparison": "<",
+      "threshold": 100.0,
+      "passed": true
+    },
+    "volume_partition_relative": {
+      "value": 1.3322676295501878e-15,
+      "comparison": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "satellite_trail_m": {
+      "value": 0.003398488350022013,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "free_surface_gap_0_1_m": {
+      "value": 0.00033367646589562555,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "free_surface_gap_0_2_m": {
+      "value": 0.001420423713306525,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "free_surface_gap_1_2_m": {
+      "value": 0.00017851595651479805,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "satellite_separation_m": {
+      "value": 0.005717026941476263,
+      "comparison": ">=",
+      "threshold": 0.002,
+      "passed": true
+    },
+    "hero_descent_m": {
+      "value": 0.06379144309441961,
+      "comparison": ">=",
+      "threshold": 0.035,
+      "passed": true
+    },
+    "hero_descent_upper_limit_m": {
+      "value": 0.06379144309441961,
+      "comparison": "<",
+      "threshold": 0.065,
+      "passed": true
+    },
+    "leaf_jerk_mps3": {
+      "value": 1584.2282016670365,
+      "comparison": "<",
+      "threshold": 3000.0,
+      "passed": true
+    },
+    "pendant_jerk_mps3": {
+      "value": 8293.722841142075,
+      "comparison": "<",
+      "threshold": 11530.879764201041,
+      "passed": true
+    },
+    "terminal_neck_jerk_mps3": {
+      "value": 127535.85369292217,
+      "comparison": "<",
+      "threshold": 172963.19646301563,
+      "passed": true
+    }
+  }
+}

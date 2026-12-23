@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code to Worlds</title>
+<meta name="description" content="Frontier coding models writing physically verified, cinema-grade, fully editable 3D animations. Open source, on Blender Cycles.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#090a0c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090a0c'/%3E%3Cpath d='M16 5c4 6 7 9.500 7 14a7 7 0 0 1-14 0c0-4.500 3-8 7-14z' fill='%23f4f1ea'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #090a0c;
+  --panel: #0f1114;
+  --ink: #f4f1ea;
+  --soft: #bab5aa;
+  --mute: #8e8a80;
+  --line: rgba(244, 241, 234, .13);
+  --line-strong: rgba(244, 241, 234, .34);
+  --live: #62cfe4;            /* the wireframe water: whatever the solver is doing now */
+  --gutter: clamp(20px, 3.2vw, 48px);
+  --bar: 56px;
+  --sans: "Helvetica Neue", Helvetica, "Segoe UI Variable Display", "Segoe UI", Roboto, Arial, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, figure, ol, ul, dl, dd, pre, blockquote { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+img, video { display: block; max-width: 100%; }
+button, select, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+a { color: inherit; text-underline-offset: .22em; text-decoration-color: var(--line-strong); }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+code { font: .94em var(--mono); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { max-width: 1440px; margin-inline: auto; padding-inline: var(--gutter); }
+
+/* Navigation */
+.bar { position: sticky; top: 0; z-index: 20; height: var(--bar); background: rgba(9, 10, 12, .9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.bar .wrap { height: 100%; display: flex; align-items: center; gap: 32px; }
+.mark { font-weight: 500; letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
+.bar nav { display: flex; gap: 26px; margin-right: auto; font-size: 14px; }
+.bar nav a { color: var(--soft); text-decoration: none; white-space: nowrap; }
+.bar nav a:hover, .bar nav a[aria-current] { color: var(--ink); }
+.badge { font-size: 12.5px; color: var(--soft); white-space: nowrap; text-decoration: none; font-variant-numeric: tabular-nums; }
+.badge b { font-weight: 500; color: var(--ink); }
+.menu { display: none; position: relative; }
+.menu summary { list-style: none; cursor: pointer; font-size: 14px; padding: 10px 0; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu ul { position: absolute; right: 0; top: calc(100% + 6px); width: 250px; background: var(--panel); border: 1px solid var(--line); }
+.menu li + li { border-top: 1px solid var(--line); }
+.menu li a { display: block; padding: 13px 16px; text-decoration: none; font-size: 15px; }
+
+/* Hero */
+.hero { position: relative; }
+.hero-film { position: relative; height: calc(100svh - var(--bar) - 58px); min-height: 500px; overflow: hidden; background: #1c2614; }
+.hero-film img, .hero-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.hero-film video { opacity: 0; }
+.hero-film video.on { opacity: 1; z-index: 1; transition: opacity .5s linear; }
+.hero-film video.under { opacity: 1; }
+.hero-film::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background:
+  radial-gradient(95% 105% at 0 100%, rgba(9, 10, 12, .93), rgba(9, 10, 12, .74) 34%, rgba(9, 10, 12, 0) 68%),
+  linear-gradient(to top, var(--bg), rgba(9, 10, 12, 0) 16%); }
+.hero-copy { position: absolute; z-index: 3; left: 0; right: 0; bottom: clamp(26px, 5vh, 56px); }
+.hero h1 { font-weight: 500; font-size: clamp(64px, 10.4vw, 164px); line-height: .88; letter-spacing: -.055em; margin-left: -.05em; }
+.hero h1 span { display: block; }
+.hero .lede { max-width: 31em; margin-top: 26px; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.45; text-wrap: pretty; }
+.hero-pause { position: absolute; z-index: 4; right: var(--gutter); bottom: clamp(26px, 5vh, 56px); }
+.facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 28px; min-height: 58px; align-items: center; padding-block: 14px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+
+/* Sections */
+section { scroll-margin-top: calc(var(--bar) - clamp(40px, 6vw, 96px)); }
+.act { padding-top: clamp(84px, 11vw, 168px); }
+.act > header { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 64px; align-items: end; margin-bottom: clamp(30px, 3.6vw, 52px); }
+h2 { font-weight: 500; font-size: clamp(38px, 5vw, 76px); line-height: .98; letter-spacing: -.042em; text-wrap: balance; }
+.act > header p { color: var(--soft); max-width: 36em; text-wrap: pretty; }
+h3 { font-weight: 500; font-size: clamp(23px, 2vw, 29px); line-height: 1.15; letter-spacing: -.022em; text-wrap: balance; }
+
+/* Player */
+.player { display: grid; grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); gap: 28px; }
+.player > * { min-width: 0; }
+.passes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 14px; }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); }
+.seg button { min-height: 44px; padding: 0 20px; font-size: 15px; color: var(--soft); }
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.quiet { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+.quiet:hover { color: var(--ink); border-color: var(--line-strong); }
+.quiet[aria-pressed="true"] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #14161a; }
+.layer { position: absolute; inset: 0; opacity: 0; }
+.layer.on { opacity: 1; }
+.layer img, .layer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.layer video { opacity: 0; }
+.layer.ready video { opacity: 1; }
+.still-note { position: absolute; left: 12px; bottom: 12px; padding: 5px 10px; font-size: 12.5px; background: rgba(9, 10, 12, .82); color: var(--ink); }
+
+.wipe { position: absolute; inset: 0; --x: 64.7%; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.wipe .over { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+.wipe span { position: absolute; bottom: 12px; padding: 5px 10px; font-size: 12.5px; background: rgba(9, 10, 12, .82); pointer-events: none; }
+.wipe span:first-of-type { left: 12px; }
+.wipe span:last-of-type { right: 12px; }
+.grip { position: absolute; top: 0; bottom: 0; left: var(--x); width: 44px; margin-left: -22px; }
+.grip:focus-visible { outline: none; }
+.grip:focus-visible::after { outline: 2px solid var(--ink); outline-offset: 3px; }
+.grip::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: var(--ink); box-shadow: 0 0 0 1px rgba(9, 10, 12, .35); }
+.grip::after { content: "‹ ›"; position: absolute; left: 0; top: 24%; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 500 19px/40px var(--sans); text-align: center; letter-spacing: .04em; }
+
+.transport { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 14px; align-items: center; margin-top: 12px; }
+.play { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-strong); }
+.play:hover { background: var(--ink); color: var(--bg); }
+.play svg { width: 14px; height: 14px; fill: currentColor; }
+.play .is-pause, .playing .play .is-play { display: none; }
+.playing .play .is-pause { display: block; }
+.track { position: relative; height: 44px; }
+.track i { position: absolute; top: 14px; width: 1px; height: 16px; background: var(--line-strong); left: calc(7px + (100% - 14px) * var(--at)); pointer-events: none; }
+.track i.pin { top: 30px; width: 5px; height: 5px; margin-left: -2px; border-radius: 50%; background: var(--soft); }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; position: relative; z-index: 1; }
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, var(--ink) var(--fill, 0%), var(--line-strong) var(--fill, 0%)); }
+input[type="range"]::-moz-range-track { height: 2px; background: var(--line-strong); }
+input[type="range"]::-moz-range-progress { height: 2px; background: var(--ink); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: var(--ink); border: 0; }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 0; }
+.clock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin-top: 4px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.clock b { font-weight: 500; color: var(--ink); }
+.phase { margin-left: auto; padding: 5px 12px 5px 10px; border: 1px solid var(--line-strong); border-radius: 99px; color: var(--ink); font-size: 13px; }
+.phase::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--live); vertical-align: 1px; }
+.pins { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; border-top: 1px solid var(--line); }
+.gauges div { padding: 14px 14px 0 0; }
+.gauges div + div { padding-left: 16px; border-left: 1px solid var(--line); }
+.gauges dt { font-size: 13px; color: var(--mute); }
+.gauges dd { font-size: 21px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Code */
+.code { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--line); }
+.files { display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); flex: none; }
+.files::-webkit-scrollbar { display: none; }
+.files button { flex: 1 0 auto; min-height: 44px; padding: 0 12px; font: 12.5px var(--mono); color: var(--mute); border-bottom: 2px solid transparent; }
+.files button:hover { color: var(--ink); }
+.files button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.files button:focus-visible, .index button:focus-visible { outline-offset: -3px; }
+.path { flex: none; padding: 11px 16px 0; font: 12px var(--mono); color: var(--mute); overflow-wrap: anywhere; }
+.index { flex: none; display: flex; flex-wrap: wrap; gap: 0 14px; padding: 4px 16px 6px; border-bottom: 1px solid var(--line); font: 12.5px var(--mono); }
+.index button { min-height: 30px; color: var(--soft); }
+.index button::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--line-strong); vertical-align: 1px; }
+.index button:hover { color: var(--ink); }
+.index button.live { color: var(--ink); }
+.index button.live::before { background: var(--live); }
+.listing { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; position: relative; font: 12.5px/1.62 var(--mono); padding-bottom: 14px; }
+.listing pre { font: inherit; width: max-content; min-width: 100%; tab-size: 4; }
+.listing h4 { position: sticky; left: 0; margin: 0; width: fit-content; max-width: 100%; padding: 16px 16px 7px; font: 400 13.5px/1.4 var(--sans); color: var(--soft); }
+.row { display: block; padding: 0 20px 0 0; border-left: 2px solid transparent; }
+.row::before { content: attr(data-n); display: inline-block; width: 50px; padding-right: 16px; text-align: right; color: #6d6a62; user-select: none; -webkit-user-select: none; }
+.row.live { background: rgba(98, 207, 228, .085); border-left-color: var(--live); }
+.t-c { color: #918d83; } .t-s { color: #d3b87c; } .t-k { color: #92bcd9; } .t-n { color: #e0a56b; } .t-f { color: #b5cf6c; }
+
+/* As tall as the player beside it, however long the listing is. */
+.player .code { height: 0; min-height: 100%; }
+
+/* Edits */
+#edits .screen { aspect-ratio: 2.35 / 1; }
+#edits .layer img, #edits .layer video { object-position: 50% 66%; }
+#edits .clock { padding-left: 58px; }
+.rail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; position: relative; }
+.rail::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 1px; background: var(--line-strong); }
+.rail button { position: relative; display: flex; flex-direction: column; text-align: left; padding-top: 24px; color: var(--soft); }
+.rail button::before { content: ""; position: absolute; top: 0; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 1px solid var(--soft); z-index: 1; }
+.rail button::after { content: ""; position: absolute; left: 11px; right: 0; top: 4.5px; height: 2px; background: var(--sun); transform: scaleX(0); transform-origin: left; transition: transform .35s ease; }
+.rail img { width: 100%; height: auto; aspect-ratio: 2.35 / 1; object-position: 50% 66%; object-fit: cover; opacity: .62; transition: opacity .2s; }
+.rail button:hover img { opacity: .9; }
+.rail b { display: block; margin-top: 9px; font-weight: 400; font-size: 15px; line-height: 1.3; }
+.rail button[aria-pressed="true"] { color: var(--ink); }
+.rail button[aria-pressed="true"]::before { background: var(--sun); border-color: var(--sun); }
+.rail button[aria-pressed="true"]::after { transform: none; }
+.rail button[aria-pressed="true"] img { opacity: 1; }
+.note { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 32px 64px; margin-top: clamp(40px, 4.4vw, 68px); }
+.note > * { min-width: 0; }
+.note h3 { font-size: 17px; letter-spacing: 0; color: var(--soft); font-weight: 400; }
+.note h3::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--sun, var(--ink)); margin-right: 10px; }
+.note blockquote { margin-top: 16px; font: 400 clamp(25px, 2.35vw, 35px)/1.32 var(--serif); text-wrap: pretty; min-height: 5.3em; }
+.ledger { margin-top: 28px; border-top: 1px solid var(--line); font-size: 15px; }
+.ledger div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.ledger dt { color: var(--mute); }
+.edit-code { height: 540px; }
+.edit-code .path { padding-block: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; border-bottom: 1px solid var(--line); }
+.edit-code .path button { font: 13px var(--sans); color: var(--soft); min-height: 44px; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: .22em; }
+.edit-code .path button:hover { color: var(--ink); }
+.edit-code .listing { padding-top: 12px; }
+
+/* Physics */
+.proof { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.proof div { padding: 24px 24px 26px 0; display: flex; flex-direction: column; }
+.proof div + div { padding-left: 24px; border-left: 1px solid var(--line); }
+.proof dt { order: 2; margin-top: 8px; color: var(--soft); font-size: 15px; line-height: 1.4; }
+.proof dd { font-size: clamp(27px, 2.75vw, 42px); font-weight: 500; letter-spacing: -.035em; line-height: 1.1; white-space: nowrap; }
+.proof dd small { font-size: .5em; letter-spacing: 0; font-weight: 400; color: var(--soft); }
+.proof sup { font-size: .58em; line-height: 0; letter-spacing: -.02em; }
+.scope { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 64px; margin-top: 24px; color: var(--soft); font-size: 15px; }
+.scope p { max-width: 44em; }
+.zoom { display: block; width: 100%; cursor: zoom-in; background: var(--panel); border: 1px solid var(--line); }
+.zoom:hover { border-color: var(--line-strong); }
+.zoom img { width: 100%; height: auto; }
+figure.missing .zoom { cursor: default; aspect-ratio: 16 / 7; display: grid; place-items: center; }
+figure.missing .zoom img { display: none; }
+figure.missing .zoom::after { content: "This sheet has not been rendered yet."; color: var(--mute); font-size: 15px; }
+figcaption { margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--soft); max-width: 46em; text-wrap: pretty; }
+figcaption b { font-weight: 500; color: var(--ink); }
+.chart { margin-top: clamp(36px, 4vw, 56px); }
+.checks { margin-top: 30px; border-block: 1px solid var(--line); }
+.checks summary { cursor: pointer; padding: 15px 0; font-size: 16px; }
+.checks .scroller { max-height: 440px; overflow: auto; border-top: 1px solid var(--line); }
+.checks table { width: 100%; border-collapse: collapse; font: 13px/1.5 var(--mono); }
+.checks th { text-align: left; font-weight: 400; color: var(--mute); position: sticky; top: 0; background: var(--bg); }
+.checks th, .checks td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.checks th:nth-child(n+2), .checks td:nth-child(n+2) { text-align: right; }
+.sub { margin-top: clamp(64px, 7.5vw, 112px); }
+.sub > h3 { max-width: 22em; }
+.sub > h3 + p { margin-top: 12px; margin-bottom: 28px; color: var(--soft); max-width: 42em; text-wrap: pretty; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 20px; margin-bottom: 36px; }
+.ratchet { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px 48px; align-items: start; }
+.defects li { padding: 15px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--soft); }
+.defects li:last-child { border-bottom: 1px solid var(--line); }
+.defects b { display: block; font-weight: 500; color: var(--ink); font-size: 16px; }
+
+/* How it works */
+.flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); counter-reset: step; }
+.flow li { position: relative; padding: 26px 24px 0 0; border-top: 1px solid var(--line-strong); counter-increment: step; }
+.flow li::before { content: ""; position: absolute; top: -5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+.flow li:not(:last-child)::after { content: ""; position: absolute; right: 13px; top: -4.5px; width: 7px; height: 7px; border: solid var(--ink); border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.flow b { display: block; font-weight: 500; font-size: 18px; line-height: 1.25; letter-spacing: -.012em; }
+.flow b::before { content: counter(step) ". "; }
+.flow em { display: block; font-style: normal; font-size: 14px; margin-top: 6px; color: var(--ink); }
+.flow p { margin-top: 10px; color: var(--soft); font-size: 15px; line-height: 1.5; }
+.loop { display: block; width: 100%; height: 62px; margin-top: 26px; overflow: visible; }
+.loop path { fill: none; stroke: var(--live); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.loop-text { position: relative; width: 60%; margin-left: 20%; text-align: center; font-size: 15px; color: var(--soft); margin-top: 8px; }
+.console { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px 56px; }
+.console > * { min-width: 0; }
+.console label { display: block; font-size: 14px; color: var(--soft); }
+.console label + label { margin-top: 16px; }
+.console select { display: block; width: 100%; min-height: 46px; margin-top: 6px; padding: 0 12px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 0; color: var(--ink); font-size: 16px; }
+.command { background: var(--panel); border: 1px solid var(--line); }
+.command + .command { margin-top: 14px; }
+.command header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--soft); min-height: 46px; }
+.command header button { min-height: 44px; padding: 0 10px; color: var(--ink); font-size: 14px; }
+.command header button:hover { text-decoration: underline; text-underline-offset: .22em; }
+.command pre { padding: 15px 16px 17px; overflow-x: auto; font: 13px/1.65 var(--mono); }
+.next { margin-top: clamp(56px, 6vw, 88px); padding-top: 26px; border-top: 1px solid var(--line-strong); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 12px 64px; }
+.next p { color: var(--soft); max-width: 42em; }
+footer { margin-top: clamp(84px, 9vw, 140px); border-top: 1px solid var(--line); padding-block: 28px 44px; font-size: 14px; color: var(--mute); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 40px; }
+
+/* Lightbox */
+dialog { border: 0; padding: 0; margin: auto; width: min(96vw, 1680px); max-width: none; max-height: 94vh; background: var(--bg); color: var(--ink); border: 1px solid var(--line-strong); }
+dialog::backdrop { background: rgba(4, 5, 6, .9); }
+dialog[open] { display: flex; flex-direction: column; }
+dialog .pan { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+dialog img { width: 100%; max-height: calc(94vh - 72px); object-fit: contain; cursor: zoom-in; }
+dialog.actual img { width: auto; max-width: none; max-height: none; cursor: zoom-out; }
+dialog footer { margin: 0; border-top: 1px solid var(--line); padding: 8px 12px 8px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--soft); flex: none; }
+dialog footer div { display: flex; flex: none; gap: 8px; }
+
+@media (max-width: 1180px) {
+  .bar nav { display: none; }
+  .badge { margin-left: auto; }
+  .menu { display: block; }
+}
+@media (max-width: 960px) {
+  .act > header, .player, .note, .scope, .ratchet, .console, .next { grid-template-columns: minmax(0, 1fr); }
+  .act > header { align-items: start; }
+  .player .code { height: 460px; min-height: 0; }
+  .three { grid-template-columns: minmax(0, 1fr); }
+  .proof { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proof div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .proof div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .note blockquote { min-height: 0; }
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow li { border-top: 0; border-left: 1px solid var(--line-strong); padding: 0 0 30px 24px; margin-left: 4px; }
+  .flow li:last-child { padding-bottom: 6px; }
+  .flow li::before { top: 7px; left: -5px; }
+  .flow li:not(:last-child)::after { left: -4px; right: auto; top: auto; bottom: 8px; transform: rotate(135deg); }
+  .loop { display: none; }
+  .loop-text { width: auto; margin: 12px 0 0; padding-left: 28px; text-align: left; }
+}
+@media (max-width: 640px) {
+  .badge span { display: none; }
+  .bar .wrap { gap: 18px; }
+  .hero-film { height: 118vw; min-height: 0; }
+  .hero-film img, .hero-film video { object-position: 65% 50%; }
+  .hero-film::after { background: linear-gradient(to top, var(--bg), rgba(9, 10, 12, 0) 40%); }
+  .hero-copy { position: relative; margin-top: -58px; bottom: auto; }
+  .hero .lede { margin-top: 20px; }
+  .hero-pause { bottom: auto; top: calc(118vw - 124px); }
+  .facts { flex-direction: column; align-items: flex-start; margin-top: 26px; border-top: 1px solid var(--line); }
+  .seg, .passes .quiet { width: 100%; }
+  .seg button { flex: 1; padding: 0 8px; }
+  .phase { margin-left: 0; }
+  .pins button { width: 100%; text-align: left; }
+  .gauges dd { font-size: 17px; }
+  .gauges div + div { padding-left: 10px; }
+  .gauges div { padding-right: 6px; }
+  #edits .screen { aspect-ratio: 16 / 9; }
+  #edits .clock { padding-left: 0; }
+  .rail { gap: 7px; }
+  .rail b { font-size: 12.5px; }
+  .proof dd { font-size: 25px; }
+  .proof div { padding: 18px 12px 20px 0; }
+  .proof div:nth-child(even) { padding-left: 14px; }
+  .edit-code { height: 460px; }
+  dialog footer { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="wrap">
+    <a class="mark" href="#top">Code to Worlds</a>
+    <nav aria-label="Sections">
+      <a href="#screen">From code to screen</a>
+      <a href="#edits">Make it your own</a>
+      <a href="#physics">Physics &amp; Visual Ratchet</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <a class="badge" href="#physics"><b>71/71 Physics Verified</b><span> · Blender 5.2 Cycles</span></a>
+    <details class="menu">
+      <summary>Menu</summary>
+      <ul>
+        <li><a href="#screen">From code to screen</a></li>
+        <li><a href="#edits">Make it your own</a></li>
+        <li><a href="#physics">Physics &amp; Visual Ratchet</a></li>
+        <li><a href="#how">How it works</a></li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<main id="top">
+  <section class="hero" aria-label="Introduction">
+    <div class="hero-film">
+      <img src="media/stills/01_dawn_mist_film_38.png" width="1280" height="720" alt="A backlit green leaf at dawn. One drop of water hangs from its tip on a thin neck, with golden bokeh behind.">
+      <video muted playsinline preload="auto" src="media/votive_film.mp4" aria-hidden="true" tabindex="-1"></video>
+      <video muted playsinline preload="auto" src="media/votive_film.mp4" aria-hidden="true" tabindex="-1"></video>
+    </div>
+    <div class="hero-copy">
+      <div class="wrap">
+        <h1><span>Code to</span> <span>Worlds</span></h1>
+        <p class="lede">Frontier coding models writing physically verified, cinema-grade, fully editable 3D animations — open-source on Blender Cycles.</p>
+      </div>
+    </div>
+    <button class="play hero-pause" type="button" aria-label="Pause film">
+      <svg class="is-play" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 0l12 7-12 7z"/></svg>
+      <svg class="is-pause" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 0h4v14H1zM9 0h4v14H9z"/></svg>
+    </button>
+  </section>
+  <div class="wrap">
+    <ul class="facts">
+      <li>0.24 s physical time</li>
+      <li>12.5× slow-motion macro</li>
+      <li>100% procedural Python + Cycles Metal</li>
+      <li>Zero diffusion pixels</li>
+    </ul>
+  </div>
+
+  <section id="screen" class="act wrap" aria-labelledby="screen-title">
+    <header>
+      <h2 id="screen-title">From code to screen</h2>
+      <p>One solver run drives three passes. Switch between them and the frame holds, so a wireframe becomes the finished shot without losing its place. Lit lines in the code are the ones shaping the water at that moment.</p>
+    </header>
+    <div class="player">
+      <div class="deck" id="stage-deck">
+        <div class="passes">
+          <div class="seg" role="group" aria-label="Render pass">
+            <button type="button" data-show="scene" aria-pressed="true">Scene</button>
+            <button type="button" data-show="materials" aria-pressed="false">Materials</button>
+            <button type="button" data-show="film" aria-pressed="false">Film</button>
+          </div>
+          <button type="button" class="quiet" id="compare" aria-pressed="false">Wipe Scene against Film</button>
+        </div>
+        <div class="screen">
+          <div class="layer on" data-clip="scene">
+            <img src="media/stills/01_dawn_mist_scene_38.png" width="1280" height="720" loading="lazy" alt="Scene pass, frame 38: clay leaf with its mesh drawn in, and the drop as a cyan wireframe.">
+            <video muted loop playsinline preload="none" src="media/votive_scene.mp4" aria-label="Scene pass"></video>
+          </div>
+          <div class="layer" data-clip="materials">
+            <img src="media/stills/01_dawn_mist_materials_38.png" width="1280" height="720" loading="lazy" alt="Materials pass, frame 38: the shaded leaf and refractive drop in a charcoal studio.">
+            <video muted loop playsinline preload="none" src="media/votive_materials.mp4" aria-label="Materials pass"></video>
+          </div>
+          <div class="layer" data-clip="film">
+            <img src="media/stills/01_dawn_mist_film_38.png" width="1280" height="720" loading="lazy" alt="Film pass, frame 38: the same drop in dawn light, mist and bokeh.">
+            <video muted loop playsinline preload="none" src="media/votive_film.mp4" aria-label="Film pass"></video>
+          </div>
+          <p class="still-note" hidden>Still of frame 38. The video isn’t available.</p>
+          <div class="wipe" hidden>
+            <img src="media/stills/01_dawn_mist_film_38.png" width="1280" height="720" alt="Film pass at frame 38">
+            <img class="over" src="media/stills/01_dawn_mist_scene_38.png" width="1280" height="720" alt="Scene wireframe at frame 38">
+            <span>Scene</span><span>Film</span>
+            <div class="grip" role="slider" tabindex="0" aria-label="Wipe between Scene and Film" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65"></div>
+          </div>
+        </div>
+        <div class="transport">
+          <button class="play" type="button" aria-label="Play">
+            <svg class="is-play" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 0l12 7-12 7z"/></svg>
+            <svg class="is-pause" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 0h4v14H1zM9 0h4v14H9z"/></svg>
+          </button>
+          <div class="track"><input type="range" min="0" max="71" step="1" value="0" aria-label="Frame"></div>
+        </div>
+        <div class="clock">
+          <span><b data-out="time">0.00</b> / 3.00 s</span>
+          <span>Frame <b data-out="frame">0</b> / 71</span>
+          <span><b data-out="ms">0.0</b> / 240.0 ms physical</span>
+          <span class="phase" data-out="phase">Pendant Slide</span>
+        </div>
+        <div class="pins" role="group" aria-label="Jump to a moment">
+          <button type="button" class="quiet" data-jump="38" data-code="_pendants">Peak Capillary Neck (f38)</button>
+          <button type="button" class="quiet" data-jump="44" data-code="_beam">Pinch-Off &amp; Satellites (f44)</button>
+          <button type="button" class="quiet" data-jump="54" data-code="_drag">Elastic Recoil &amp; Fall (f54)</button>
+        </div>
+        <dl class="gauges" aria-label="Solver values at this frame">
+          <div><dt>Neck radius</dt><dd data-out="neck">1.266 mm</dd></div>
+          <div><dt>Drop speed</dt><dd data-out="speed">0.00 m/s</dd></div>
+          <div><dt>Leaf tip, from release</dt><dd data-out="tip">+1.40 mm</dd></div>
+        </dl>
+      </div>
+      <div class="code" id="source" role="region" aria-label="Source code">
+        <div class="files" role="group" aria-label="Source file"></div>
+        <p class="path"></p>
+        <div class="index" role="group" aria-label="Functions shown"></div>
+        <div class="listing" tabindex="0" aria-label="Code excerpt"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="edits" class="act wrap" aria-labelledby="edits-title">
+    <header>
+      <h2 id="edits-title">Making a scene your own</h2>
+      <p>Five plain-English directions became five small Python files. Each starts from the same untouched base world and changes its light, air and surfaces, sometimes adding rain, frost or screws. The physics, leaf topology and camera are shared, so every frame lines up across all five.</p>
+    </header>
+    <div class="deck" id="edit-deck">
+      <div class="rail" role="group" aria-label="Edits">
+        <button type="button" data-show="01_dawn_mist" aria-pressed="true"><img src="media/stills/01_dawn_mist_film_38.png" width="1280" height="720" loading="lazy" alt=""><b>01: Dawn Mist</b></button>
+        <button type="button" data-show="02_sunset_amber" aria-pressed="false"><img src="media/stills/02_sunset_amber_film_38.png" width="1280" height="720" loading="lazy" alt=""><b>02: Sunset Amber</b></button>
+        <button type="button" data-show="03_rainstorm" aria-pressed="false"><img src="media/stills/03_rainstorm_film_38.png" width="1280" height="720" loading="lazy" alt=""><b>03: Rainstorm</b></button>
+        <button type="button" data-show="04_morning_frost" aria-pressed="false"><img src="media/stills/04_morning_frost_film_38.png" width="1280" height="720" loading="lazy" alt=""><b>04: Morning Frost</b></button>
+        <button type="button" data-show="05_mechanical_brass" aria-pressed="false"><img src="media/stills/05_mechanical_brass_film_38.png" width="1280" height="720" loading="lazy" alt=""><b>05: Mechanical Brass</b></button>
+      </div>
+      <div class="screen">
+        <div class="layer on" data-clip="01_dawn_mist">
+          <img src="media/stills/01_dawn_mist_film_38.png" width="1280" height="720" loading="lazy" alt="Dawn Mist, frame 38: emerald leaf, gold light, soft mist.">
+          <video muted loop playsinline preload="none" src="media/votive_film.mp4" aria-label="Dawn Mist"></video>
+        </div>
+        <div class="layer" data-clip="02_sunset_amber">
+          <img src="media/stills/02_sunset_amber_film_38.png" width="1280" height="720" loading="lazy" alt="Sunset Amber, frame 38: amber leaf with burning veins against violet shadow.">
+          <video muted loop playsinline preload="none" src="media/edit_02_sunset_amber.mp4" aria-label="Sunset Amber"></video>
+        </div>
+        <div class="layer" data-clip="03_rainstorm">
+          <img src="media/stills/03_rainstorm_film_38.png" width="1280" height="720" loading="lazy" alt="Rainstorm, frame 38: glossy wet leaf at blue hour with slanting rain.">
+          <video muted loop playsinline preload="none" src="media/edit_03_rainstorm.mp4" aria-label="Rainstorm"></video>
+        </div>
+        <div class="layer" data-clip="04_morning_frost">
+          <img src="media/stills/04_morning_frost_film_38.png" width="1280" height="720" loading="lazy" alt="Morning Frost, frame 38: frost needles along the leaf edge and a drop of clouded ice.">
+          <video muted loop playsinline preload="none" src="media/edit_04_morning_frost.mp4" aria-label="Morning Frost"></video>
+        </div>
+        <div class="layer" data-clip="05_mechanical_brass">
+          <img src="media/stills/05_mechanical_brass_film_38.png" width="1280" height="720" loading="lazy" alt="Mechanical Brass, frame 38: engraved brass leaf with screws along the midrib and a glass drop.">
+          <video muted loop playsinline preload="none" src="media/edit_05_mechanical_brass.mp4" aria-label="Mechanical Brass"></video>
+        </div>
+        <p class="still-note" hidden>Still of frame 38. The video isn’t available.</p>
+      </div>
+      <div class="transport">
+        <button class="play" type="button" aria-label="Play">
+          <svg class="is-play" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 0l12 7-12 7z"/></svg>
+          <svg class="is-pause" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 0h4v14H1zM9 0h4v14H9z"/></svg>
+        </button>
+        <div class="track"><input type="range" min="0" max="71" step="1" value="0" aria-label="Frame"></div>
+      </div>
+      <div class="clock">
+        <span><b data-out="time">0.00</b> / 3.00 s</span>
+        <span>Frame <b data-out="frame">0</b> / 71</span>
+        <span class="phase" data-out="phase">Pendant Slide</span>
+      </div>
+    </div>
+    <div class="note" id="note">
+      <div aria-live="polite">
+        <h3 data-note="title">Direction for Dawn Mist</h3>
+        <blockquote data-note="prompt"></blockquote>
+        <dl class="ledger">
+          <div><dt>Repaints</dt><dd data-note="paints"></dd></div>
+          <div><dt>Adds</dt><dd data-note="adds"></dd></div>
+          <div><dt>Shares</dt><dd>Physics, leaf topology, camera and focus</dd></div>
+        </dl>
+      </div>
+      <div class="code edit-code">
+        <div class="path"><span data-note="path"></span><button type="button" id="whole" aria-pressed="false">Show whole file</button></div>
+        <div class="listing" tabindex="0" aria-label="Edit source"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="physics" class="act wrap" aria-labelledby="physics-title">
+    <header>
+      <h2 id="physics-title">Verified physics &amp; multi-angle visual ratchet</h2>
+      <p>One flattering camera can hide a drop that floats or a leaf that collapses edge&#8209;on. So the motion is checked numerically, and the picture is checked from cameras the shot was never composed for.</p>
+    </header>
+    <dl class="proof">
+      <div><dt>Checks passed across 720 physical substeps</dt><dd>71/71</dd></div>
+      <div><dt>Young–Laplace curvature residual, dimensionless</dt><dd>2.38 × 10<sup>−9</sup></dd></div>
+      <div><dt>Relative volume error after the drop splits in four</dt><dd>1.33 × 10<sup>−15</sup></dd></div>
+      <div><dt>Newton + drag residual in free fall</dt><dd>1.78 × 10<sup>−15</sup> <small>m/s²</small></dd></div>
+    </dl>
+    <div class="scope">
+      <p>The model is reduced-order: a two-mode elastic leaf, a Young–Laplace pendant drop with a thinning neck, and Rayleigh–Lamb surface modes with drag after release.</p>
+      <p>These residuals show the solver satisfies its own equations. They are not a comparison with a filmed drop. Wind, damping, pinning and breakup fractions are chosen inputs, listed in <code>solver.py</code>.</p>
+    </div>
+
+    <figure class="chart">
+      <button type="button" class="zoom"><img src="media/physics_diagnostics.png" width="1440" height="540" loading="lazy" alt="Three charts. Bond number crossing its limit of 0.927 at 132.3 ms while the neck thins to zero. Leaf tip rising 3.83 mm after release while the drop falls 63.8 mm. Two decaying surface oscillations at 36.7 and 63.6 Hz."></button>
+      <figcaption><b>Physics diagnostics.</b> A gust pushes the load past the pinning limit and the neck lets go. The leaf springs up 3.83 mm, and the freed drop rings at 36.7 and 63.6 Hz as it falls.</figcaption>
+    </figure>
+    <details class="checks">
+      <summary>See all 71 checks</summary>
+      <div class="scroller" tabindex="0" aria-label="Certificate checks"><table><thead><tr><th scope="col">Check</th><th scope="col">Value</th><th scope="col">Must be</th></tr></thead><tbody></tbody></table></div>
+    </details>
+
+    <div class="sub">
+      <h3>Cameras the film never uses</h3>
+      <p>Each round is also rendered from two held-out cameras: a flat side profile with no depth of field to hide behind, and a locked close-up on the join.</p>
+      <div class="three">
+        <figure>
+          <button type="button" class="zoom"><img src="media/stills/01_dawn_mist_side90_38.png" width="1280" height="720" loading="lazy" alt="Side view at frame 38: twig, arched leaf, and the drop on its neck."></button>
+          <figcaption><b>Side 90°, frame 38.</b> The whole arch in profile. The leaf keeps its shape edge-on and the drop hangs from it.</figcaption>
+        </figure>
+        <figure>
+          <button type="button" class="zoom"><img src="media/stills/01_dawn_mist_side90_50.png" width="1280" height="720" loading="lazy" alt="Side view at frame 50: the drop and two satellites falling clear of the leaf."></button>
+          <figcaption><b>Side 90°, frame 50.</b> The drop and both satellites in free fall while the leaf springs back.</figcaption>
+        </figure>
+        <figure>
+          <button type="button" class="zoom"><img src="media/stills/01_dawn_mist_macro34_38.png" width="1280" height="720" loading="lazy" alt="Close three-quarter view of the neck meeting the leaf tip at frame 38."></button>
+          <figcaption><b>Macro 3/4, frame 38.</b> Water meets the leaf underside with no gap at the collar.</figcaption>
+        </figure>
+      </div>
+      <figure>
+        <button type="button" class="zoom"><img src="media/heldout_sheet.png" width="1536" height="540" loading="lazy" alt="Round 2 audit sheet: hero, side and macro cameras above a strip of six frames through the fall."></button>
+        <figcaption><b>Round 2 audit sheet.</b> Hero, side and macro at frame 38, over six moments from the finished film.</figcaption>
+      </figure>
+    </div>
+
+    <div class="sub">
+      <h3>Five defects found in Round 1, fixed in Round 2</h3>
+      <p>Fixes went into placement, shading, light and camera. The solver and its thresholds were left alone, and the certificate still reads 71/71.</p>
+      <div class="ratchet">
+        <figure>
+          <button type="button" class="zoom"><img src="media/ratchet_before_after.png" width="1288" height="790" loading="lazy" alt="Round 1 beside Round 2, for the Film and Scene passes at frame 38."></button>
+          <figcaption><b>Round 1 against Round 2.</b> Film above, Scene below, both at frame 38.</figcaption>
+        </figure>
+        <ol class="defects">
+          <li><b>A black shape behind the hero leaf</b>A background leaf sat too close to focus. It moved 18 cm deeper, into soft blur at lower left.</li>
+          <li><b>A cut stem floating beside the drop</b>The wireframe exposed it. That leaf was turned so only its blade tip enters, in all 72 frames.</li>
+          <li><b>Bokeh crowding the neck</b>The lights were spread out in depth, which leaves clear space around the neck at frame 38.</li>
+          <li><b>Veins like ruled stripes</b>Their tint was softened, their paths now wander, and a finer network fills the gaps.</li>
+          <li><b>A side view one stop too dark</b>The twig was nearly black. That camera gained 0.85 EV and a soft sky bounce.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="act wrap" aria-labelledby="how-title">
+    <header>
+      <h2 id="how-title">Direct your own world</h2>
+      <p>Two models split the work along a written interface. One owns what is true, the other owns how it looks, and the rule for both is that a physics check is never loosened to make a picture easier.</p>
+    </header>
+    <ol class="flow">
+      <li><b>Plain-English direction</b><p>You describe the shot, the light and the moment.</p></li>
+      <li><b>Physics &amp; geometry</b><em>Codex / reasoning model</em><p>Writes the solver, the verifier and every mesh.</p></li>
+      <li><b>Shaders, lighting &amp; edits</b><em>Claude / art-direction model + Blender MCP</em><p>Writes materials, light rigs, cameras and edits. MCP is optional: this film was built headless.</p></li>
+      <li><b>Cycles Metal render</b><p>Path-traces every pass and held-out camera from one warm Blender process.</p></li>
+      <li><b>Multi-angle visual ratchet</b><p>Reads the renders, names each defect and sends it back.</p></li>
+    </ol>
+    <svg class="loop" viewBox="0 0 1000 62" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M802 0V44H202V6M402 44V6"/>
+      <path d="M198 13L202 5L206 13M398 13L402 5L406 13"/>
+    </svg>
+    <p class="loop-text">Defects go back to geometry or shading, never to the physics thresholds.</p>
+
+    <div class="sub">
+      <h3>Render it yourself</h3>
+      <p>Blender 5.2 on a Mac with Metal, or any machine on CPU. At 960 × 540 and 48 samples an M4 Pro takes about 2 to 4 seconds a frame.</p>
+      <div class="console">
+        <form id="builder" onsubmit="return false">
+          <label>Edit<select name="edit"></select></label>
+          <label>Pass<select name="stage"><option value="film">Film</option><option value="materials">Materials</option><option value="scene">Scene</option></select></label>
+          <label>Camera<select name="camera"><option value="hero">Hero, 100 mm macro</option><option value="side90">Side 90°, orthographic</option><option value="macro34">Macro 3/4, 135 mm</option></select></label>
+          <label>Frames<select name="frames"><option value="38">Frame 38, the neck</option><option value="44">Frame 44, the satellites</option><option value="54">Frame 54, the recoil</option><option value="0-71">All 72 frames, then an MP4</option></select></label>
+        </form>
+        <div>
+          <div class="command"><header><span>Render</span><button type="button" data-copy="render">Copy</button></header><pre id="render" tabindex="0"></pre></div>
+          <div class="command" id="encode-box" hidden><header><span>Encode the clip</span><button type="button" data-copy="encode">Copy</button></header><pre id="encode" tabindex="0"></pre></div>
+          <div class="command"><header><span>Re-run the 71 physics checks</span><button type="button" data-copy="verify">Copy</button></header><pre id="verify" tabindex="0">python3 worlds/votive_dew/physics/verify_physics.py</pre></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="next">
+      <h3>Phase 2: sound</h3>
+      <p>Planned, not built yet. The solver already knows when the neck snaps, how the drop rings and where everything is, so procedural spatial stems can be driven from the same trace that drives the picture.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>MIT License. An independent, open-source counterpart to OpenAI’s <a href="https://openai.com/index/animating-worlds/">Animating Worlds</a>, not affiliated with OpenAI.</p>
+    <p>Rendered in Blender 5.2 Cycles</p>
+  </div>
+</footer>
+
+<dialog id="lightbox" aria-label="Enlarged image">
+  <div class="pan"></div>
+  <footer><span></span><div><button type="button" class="quiet" data-size>Actual size</button><button type="button" class="quiet" data-close>Close</button></div></footer>
+</dialog>
+
+<!-- Written by `python3 verify/verify_showcase.py --sync` from the source files,
+     the physics trace and the certificate. Do not edit by hand. -->
+<script type="application/json" id="world">{"phases":[0,28,40,59],"trace":{"neck":[1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.266,1.265,1.254,1.213,1.151,1.084,1.015,0.944,0.871,0.793,0.712,0.626,0.534,0.433,0.318,0.176,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"speed":[0.0,0.0,0.01,0.01,0.02,0.03,0.04,0.04,0.05,0.06,0.07,0.07,0.08,0.08,0.08,0.08,0.07,0.07,0.06,0.06,0.05,0.04,0.03,0.03,0.02,0.02,0.01,0.0,0.0,0.02,0.06,0.09,0.13,0.16,0.17,0.18,0.17,0.15,0.13,0.11,0.08,0.11,0.15,0.18,0.21,0.24,0.28,0.31,0.34,0.37,0.41,0.44,0.47,0.5,0.54,0.57,0.6,0.63,0.67,0.7,0.73,0.76,0.8,0.83,0.86,0.89,0.93,0.96,0.99,1.02,1.05,1.09],"tip":[1.39,1.39,1.39,1.39,1.38,1.37,1.35,1.33,1.31,1.28,1.25,1.22,1.19,1.16,1.14,1.12,1.11,1.1,1.11,1.13,1.15,1.19,1.25,1.31,1.38,1.46,1.54,1.62,1.69,1.74,1.77,1.77,1.71,1.61,1.45,1.24,0.99,0.72,0.43,0.16,-0.07,-0.2,-0.23,-0.19,-0.06,0.19,0.53,0.91,1.32,1.74,2.18,2.6,2.97,3.28,3.52,3.7,3.8,3.82,3.75,3.61,3.43,3.19,2.92,2.62,2.33,2.05,1.8,1.57,1.4,1.29,1.24,1.24]},"files":{"physics/solver.py":[{"name":"_beam","about":"Wind, added mass and the release test","first":93,"code":"    def wind(t):\n        return -p[\"wind_scale\"] * (\n            0.00017 * sin(2 * pi * 7 * t + 0.32) + 0.0011 * exp(-0.5 * ((t - 0.113) / 0.012) ** 2)\n        )\n\n    def rhs(t, y):\n        force = wind(t)\n        a = (projection * force - load * g) / m - omega**2 * y[:2] - damping * y[2:4]\n        a -= load * a.sum() / (m + 2 * load)\n        # Damped torsion driven by eccentric wind load and bending slope.\n        torque = torsion**2 * (42 * force + 7 * y[0] - y[4])\n        return np.array([y[2], y[3], *a, y[5], torque - 0.32 * torsion * y[5]])\n\n    load = mass\n    y = np.zeros(6)\n    y[:2] = (wind(0) * projection - mass * g) / (m * omega**2)\n    y[4] = 42 * wind(0) + 7 * y[0]\n    states = np.empty((len(times), 6))\n    acceleration = np.empty((len(times), 2))\n    released = None\n    for i, t in enumerate(times):\n        a = rhs(t, y)[2:4]\n        if released is None and mass * (g + a.sum()) >= pin:\n            released, before = i, a.sum()\n            load = mass * p[\"fractions\"][1]\n            a = rhs(t, y)[2:4]\n        states[i], acceleration[i] = y, a\n        y = _rk4(rhs, t, y, dt)","live":{"0":[[93,96]],"1":[[93,96]],"2":[[115,118]]}},{"name":"_bulb","about":"Young–Laplace shape of the hanging drop","first":164,"code":"def _bulb(b, bo):\n    \"\"\"Batched RK4 from the lower apex backwards along the meridian.\n\n    In the specified downward arc convention, phi=pi-alpha, z=-b*h,\n    s_arc=-b*u, r=b*x. Thus alpha'=2-Bo*b²*h-sin(alpha)/x. b is in\n    R0 units. Integrate disk volume and its first moment in the same solve.\n    \"\"\"\n    beta = bo * b * b\n\n    def rhs(u, state):\n        x, h, alpha, _, _ = state\n        dx, dh = np.cos(alpha), np.sin(alpha)\n        da = 2 - beta * h - (dh / x if u else 1.0)  # regular pole limit\n        dv = pi * x * x * dh\n        return np.array([dx, dh, da, dv, h * dv])\n\n    du = BULB_ARC / BULB_STEPS\n    path = np.zeros((BULB_STEPS + 1, 5, len(b)))\n    for j in range(BULB_STEPS):\n        path[j + 1] = _rk4(rhs, j * du, path[j], du)\n    x, h, alpha, vol, moment = path.transpose(1, 0, 2)\n    return x * b, h * b, alpha, vol[-1] * b**3, moment[-1] * b**4","live":{"0":[[173,178]],"1":[[173,178]]}},{"name":"_pendants","about":"Neck thinning towards pinch-off","first":196,"code":"    span = 3.2 * tau\n    progress = np.maximum(0.0, 1 - remaining / span)\n    stretch = _ease(progress)\n    rc = p[\"pin_radius_m\"] / R\n    # The sliding collar approaches the similarity solution with continuous\n    # speed and acceleration. Integrate 1-smoothstep over the lead-in.\n    lead = np.clip(4 * (remaining / span - 1), 0.0, 1.0)\n    clock = np.minimum(remaining / span, 1.0) + 0.25 * (lead - lead**3 + 0.5 * lead**4)\n    rn = 0.52 * clock ** (2 / 3)\n    top, bridge = 0.40 + 1.11 * stretch, 0.82 + 0.31 * stretch\n\n    def fillet(angle):\n        return top * (1 - np.cos(angle)), rc - (rc - rn) * np.sin(angle)","live":{"1":[[202,204]]}},{"name":"_drag","about":"Gravity and Schiller–Naumann drag","first":287,"code":"def _drag(v, radius, p):\n    # Stokes form of Schiller-Naumann, finite also at zero relative speed.\n    mu = p[\"air_viscosity\"]\n    re = 2 * radius * p[\"air_density\"] * np.linalg.norm(v) / mu\n    a = -4.5 * mu * (1 + 0.15 * re**0.687) * v / (p[\"rho\"] * radius**2)\n    a[2] -= p[\"g\"]\n    return a","live":{"2":[[287,293]],"3":[[287,293]]}},{"name":"_modes","about":"Rayleigh–Lamb ringing after release","first":308,"code":"def _modes(p, radius, t, a2, a3):\n    \"\"\"Rayleigh frequencies with Lamb's weak-viscosity exponential envelope.\"\"\"\n    freq = np.sqrt(np.array([8.0, 24.0]) * p[\"sigma\"] / (p[\"rho\"] * radius**3))\n    gamma = np.array([5.0, 14.0]) * p[\"mu\"] / (p[\"rho\"] * radius**2)\n    amp = np.array([a2, a3]) * np.exp(-np.outer(t, gamma)) * np.cos(np.outer(t, freq))\n    # Exact polynomial angular quadrature for V and the axial COM shift.\n    c, w = np.polynomial.legendre.leggauss(8)\n    shape = 1 + amp @ np.array([(3 * c * c - 1) / 2, (5 * c**3 - 3 * c) / 2])\n    norm = radius / np.cbrt(shape**3 @ (w / 2))\n    shift = 3 / (8 * radius**3) * norm**4 * (shape**4 @ (c * w))\n    return amp, norm, shift, freq, gamma","live":{"2":[[310,312]],"3":[[310,312]]}}],"geometry/leaf.py":[{"name":"_width","about":"Outline of the blade","first":48,"code":"def _width(u):\n    \"\"\"Lanceolate blade with a decurrent base and an acuminate distal tail.\"\"\"\n    t = np.clip((u - 0.10) / 0.9, 0.0, 1.0)\n    blade = np.sin(pi * t) ** 0.77 * (1.14 - 0.30 * t)\n    blade *= 1 - 0.18 * _smooth((u - 0.75) / 0.155) - 0.21 * _smooth((u - 0.962) / 0.038)\n    stem = 0.057 - 0.016 * _smooth(u / 0.14)\n    return stem * (1 - _smooth((u - 0.10) / 0.052)) + blade * _smooth((u - 0.10) / 0.052)","live":{}},{"name":"_venation","about":"Midrib, lateral veins and network","first":57,"code":"def _venation(u, v, lateral):\n    mid = np.exp(-((lateral / (0.00016 + 0.00059 * (1 - u))) ** 2))\n    secondary = np.zeros_like(u)\n    side, a = np.sign(v), abs(v)\n    # Each flank has ten costal arcs. Set their initial slope in physical\n    # space, then turn the outer branches towards the apex in a marginal loop.\n    for i, root in enumerate(np.linspace(0.16, 0.77, 10)):\n        start = root + side * (0.005 + 0.003 * np.sin(2.83 * i))\n        angle = np.radians(44 + 4 * np.sin(2.41 * i) + 1.7 * side)\n        run = 0.016 * _width(start) / (0.085 * np.tan(angle))\n        path = start + run * (a + 0.32 * a**3) + 0.031 * a**6\n        width = (0.0085 - 0.0021 * a) * (1 - 0.15 * root)\n        ridge = np.exp(-(((u - path) / width) ** 2))\n        secondary = np.maximum(secondary, ridge * (1 - 0.43 * a) * (1 - _smooth((a - 0.87) / 0.1)))\n    # Finer anastomosing ridges fade away before reaching the cuticle lip.\n    phase = (u - 0.14 * a + 0.016 * np.sin(11 * u + 3 * v)) * pi\n    net_a = np.exp(-13 * np.sin(37 * phase + 1.4 * np.sin(12 * v)) ** 2)\n    net_b = np.exp(-16 * np.sin(13 * pi * v + 29 * u + 1.5 * np.sin(82 * u)) ** 2)\n    tertiary = (\n        np.maximum(net_a, net_b)\n        * _smooth((u - 0.13) / 0.12)\n        * (1 - _smooth((u - 0.81) / 0.1))\n        * (1 - a**3)\n    )\n    return mid, secondary, tertiary","live":{}},{"name":"_deform","about":"The solved midrib bends the mesh","first":163,"code":"def _deform(leaf, grid):\n    stations, lateral, height, _ = grid\n    s = np.asarray(leaf[\"s_grid\"])\n    center = np.asarray(leaf[\"centerline_xyz\"])\n    twist = np.interp(stations, s, leaf[\"twist_rad\"])[:, None]\n    xyz = np.empty((*lateral.shape, 3))\n    xyz[..., 0] = np.interp(stations, s, center[:, 0])[:, None]\n    xyz[..., 1] = np.interp(stations, s, center[:, 1])[:, None] + lateral * np.cos(twist)\n    xyz[..., 2] = np.interp(stations, s, center[:, 2])[:, None] + lateral * np.sin(twist) + height\n    return np.vstack((center[0], xyz.reshape(-1, 3), center[-1])) * SCENE_SCALE","live":{}}],"geometry/droplet.py":[{"name":"_pendant","about":"Attached drop, neck and collar","first":40,"code":"def _pendant(drop):\n    rings, sides = RESOLUTION[HERO]\n    # Four support rings in the tangent disk, then the elliptical fillet,\n    # Hermite waist and pressure surface. Always sample the waist itself.\n    join = drop[\"bulb_start_index\"]\n    profile = np.array([drop[\"profile_r_m\"], drop[\"profile_z_rel_m\"]])\n    idx = np.r_[\n        np.linspace(0, join / 2, 12, endpoint=False),\n        np.linspace(join / 2, join, 12, endpoint=False),\n        np.linspace(join, profile.shape[1] - 1, rings - 27),\n    ]\n    r, z = profile[:, np.rint(idx).astype(int)]\n    xyz = _lathe(np.r_[r[0] * np.array([0.0, 0.28, 0.58, 0.83, 0.97]), r], np.r_[np.zeros(5), z], sides)\n    weight = 1 - _smooth(-xyz[:, 2] / drop[\"neck_length_m\"])\n    xyz[:, 2] += (xyz[:, :2] @ drop[\"contact_gradient\"]) * weight\n    return xyz + drop[\"anchor_xyz_m\"]","live":{"0":[[40,55]],"1":[[40,55]]}},{"name":"_free_surface","about":"Freed drop, ringing","first":58,"code":"def _free_surface(drop, resolution):\n    count, sides = resolution\n    theta = np.linspace(0.0, pi, count + 2)\n    c = np.cos(theta)\n    scale = 1 + drop[\"mode_a2\"] * (3 * c * c - 1) / 2 + drop.get(\"mode_a3\", 0.0) * (5 * c**3 - 3 * c) / 2\n    r = drop[\"radius_norm_m\"] * scale\n    return (\n        _lathe(r * np.sin(theta), r * c - drop.get(\"centroid_shift_m\", 0.0), sides) + drop[\"com_xyz_m\"]\n    )","live":{"2":[[58,66]],"3":[[58,66]]}},{"name":"_residual","about":"Bead left on the leaf","first":69,"code":"def _residual(bead, gradient):\n    count, sides = RESOLUTION[RESIDUAL]\n    h, a = bead[\"height_m\"], bead[\"base_radius_m\"]\n    radius = (a * a + h * h) / (2 * h)\n    theta = np.linspace(np.arccos((radius - h) / radius), 0.0, count - 2)\n    r = np.r_[0.0, 0.35 * a, 0.72 * a, 0.93 * a, radius * np.sin(theta)]\n    z = np.r_[np.zeros(4), radius - h - radius * np.cos(theta)]\n    return (\n        _lathe(r, z, sides) @ _basis(np.array([-gradient[0], -gradient[1], 1.0])) + bead[\"anchor_xyz_m\"]\n    )","live":{"2":[[69,78]],"3":[[69,78]]}},{"name":"_surfaces","about":"Which surface to draw","first":176,"code":"def _surfaces(frame, leaf_obj):\n    d = frame[\"droplet\"]\n    bead = frame[\"residual_bead\"]\n    hero = _pendant(d) if d[\"attached\"] else _free_surface(d, RESOLUTION[HERO])\n    yield HERO, hero * SCENE_SCALE, True\n    yield RESIDUAL, _residual(bead, d[\"contact_gradient\"]) * SCENE_SCALE, bead[\"active\"]\n    for name, sat in zip(SATELLITES, frame[\"satellites\"]):\n        yield name, _free_surface(sat, RESOLUTION[name]) * SCENE_SCALE, sat[\"active\"]\n    yield MICRO, _micro_beads(leaf_obj, frame[\"leaf\"][\"width_m\"]), True","live":{}}],"materials/shaders.py":[{"name":"leaf_material","about":"Backlit lamina","first":143,"code":"    mat, g = material(name)\n    (veins, net, midrib), thick, edge = g.veins(0.15), g.attr(\"thickness\"), g.attr(\"edge_mask\")\n    blade = g.blade_space()\n    mottle = g.noise(blade, 1.7, 5.0, 0.62)\n    cells = g.add(\"TexVoronoi\", {\"Vector\": blade, \"Scale\": 21.0}, feature=\"F1\")\n    grain = g.noise(blade, 46.0, 2.0)\n    clumps = g.noise(blade, 6.5, 4.0, 0.68)  # chloroplast density, finer than `mottle`\n    # Areoles: the closed cells between the finest veins, never evenly inked.\n    areole = g.add(\"TexVoronoi\", {\"Vector\": blade, \"Scale\": 11.0}, feature=\"DISTANCE_TO_EDGE\")\n    reticulum = g.math(\"MULTIPLY\", g.span(areole, 0.085, 0.0), g.span(clumps, 0.36, 0.64, 0.25, 1.0))\n\n    thin = g.span(thick, 0.62, 0.16)\n    distal = g.span(g.attr(\"u_along\"), 0.10, 0.72)\n    body = g.mix(g.math(\"MULTIPLY\", thin, distal), forest, lamina)\n    sunlit = g.math(\"MULTIPLY\", g.span(mottle, 0.34, 0.68), thin)\n    body = g.mix(g.math(\"MULTIPLY\", sunlit, 0.72), body, glow)\n    body = g.mix(g.span(clumps, 0.46, 0.68, 0.0, 0.42), body, lamina)\n    fine = g.math(\"MAXIMUM\", g.math(\"MULTIPLY\", net, 0.6), reticulum)\n    body = g.mix(g.math(\"MULTIPLY\", fine, 0.34), body, vein)\n    # Laterals sink in and out of the tissue. The midrib holds its line.\n    sunk = g.span(clumps, 0.32, 0.62, 1.0, 0.66)\n    laterals = g.math(\"MULTIPLY\", g.span(veins, 0.12, 0.85, 0.0, vein_blend), sunk)\n    body = g.mix(g.math(\"MAXIMUM\", laterals, g.span(midrib, 0.12, 0.80, 0.0, 0.76)), body, vein)\n    body = g.mix(g.math(\"MULTIPLY\", edge, 0.55), body, rim)\n    body = g.mix(g.span(g.attr(\"thickness\"), 0.70, 1.0, 0.0, 0.55), body, forest)\n\n    height = g.math(\"MULTIPLY_ADD\", mottle, 0.75, g.math(\"MULTIPLY\", cells, 0.42))\n    height = g.math(\"MULTIPLY_ADD\", grain, 0.16, height)\n    height = g.math(\"MULTIPLY_ADD\", veins, 0.50, height)\n    normal = g.bump(height, 0.020 * relief, 0.55)\n    waxy = g.bump(height, 0.007 * relief, 0.35)\n\n    scale = g.math(\"MULTIPLY\", g.math(\"MULTIPLY_ADD\", thick, -0.85, 1.15), sss_scale)\n    lamina_bsdf = g.add(\n        \"BsdfPrincipled\",\n        {\n            \"Base Color\": body,\n            \"Roughness\": g.math(\"MULTIPLY_ADD\", mottle, 0.16, roughness - 0.08),\n            \"Subsurface Weight\": subsurface,\n            \"Subsurface Radius\": (0.42, 1.0, 0.16),\n            \"Subsurface Scale\": scale,\n            \"Specular IOR Level\": 0.5,\n            \"Coat Weight\": coat,\n            # Uneven wax bloom. Scaled, not added, so a wet coat stays a mirror.\n            \"Coat Roughness\": g.math(\"MULTIPLY\", g.span(grain, 0.30, 0.70, 0.72, 1.34), coat_roughness),\n            \"Coat IOR\": 1.45,\n            \"Normal\": normal,\n            \"Coat Normal\": waxy,\n        },\n    )\n    # Single-scatter transmission straight through the 0.2 mm lamina.\n    through = g.add(\n        \"BsdfTranslucent\", {\"Color\": g.mix(1.0, body, (1.7, 1.7, 1.7), \"MULTIPLY\"), \"Normal\": normal}\n    )\n    solid = g.span(g.attr(\"vein_mask\"), 0.0, 1.0, translucency, 0.55 * translucency)\n    amount = g.math(\"MULTIPLY\", thin, solid)\n    leaf = g.add(\"MixShader\", {0: amount, 1: lamina_bsdf, 2: through})","live":{}},{"name":"water_material","about":"Refractive water, IOR 1.333","first":311,"code":"def water_material(\n    name=\"Pure_Water\",\n    tint=(0.992, 0.998, 1.0),\n    ior=1.333,\n    roughness=0.006,\n    film_nm=0.0,\n    crystal=0.0,\n    crystal_scale=9.0,\n    frost=(0.80, 0.93, 1.0),\n    frosting=0.0,\n    dispersion=0.0,\n):\n    \"\"\"Refractive body. `crystal` facets it and `frosting` adds surface rime.\n\n    `dispersion` is the IOR spread between red and blue. Principled has no such\n    input, so three tinted dielectrics are summed, one per primary.\n    \"\"\"\n    mat, g = material(name)\n    keys = {\n        \"Base Color\": tint,\n        \"Roughness\": roughness,\n        \"IOR\": ior,\n        \"Transmission Weight\": 1.0,\n        \"Specular IOR Level\": 0.55,\n        \"Thin Film Thickness\": film_nm,\n        \"Thin Film IOR\": 1.42,\n    }\n    if crystal or frosting:\n        # The normal of a falling drop travels with it, unlike world position.\n        coords = g.add(\"NewGeometry\", out=\"Normal\")\n        plates = g.add(\"TexVoronoi\", {\"Vector\": coords, \"Scale\": crystal_scale}, feature=\"DISTANCE_TO_EDGE\")\n        keys[\"Normal\"] = g.bump(g.span(plates, 0.0, 0.14), 0.05 * crystal, 0.8)\n    body = g.add(\"BsdfPrincipled\", keys)","live":{}},{"name":"_clear_shadows","about":"Light through a refractive body","first":300,"code":"def _clear_shadows(g, shader, tint, amount):\n    \"\"\"Let light pass a refractive body on shadow rays only.\n\n    Camera, reflection and refraction rays see the true dielectric. Without\n    this, path tracing gives each bead an opaque black contact shadow.\n    \"\"\"\n    clear = g.add(\"BsdfTransparent\", {\"Color\": tint})\n    gate = g.math(\"MULTIPLY\", g.add(\"LightPath\", out=\"Is Shadow Ray\"), amount)\n    return g.add(\"MixShader\", {0: gate, 1: shader, 2: clear})","live":{}}],"lighting/rig.py":[{"name":"film_rig","about":"Sun, mist shafts and rim strips","first":109,"code":"def film_rig(ctx, look):\n    direction = (look.sun_azimuth, look.sun_elevation, look.sun_angle)\n    # Split the key by ray type, or a sun strong enough to cross the lamina\n    # would also fill 44 cm of mist and grey out the forest.\n    key = sun(ctx, \"Key_Sun\", look.sun_color, look.sun_energy, *direction)\n    key.visible_volume_scatter = False\n    shaft = sun(ctx, \"Mist_Sun\", look.sun_color, look.mist_sun, *direction)\n    shaft.visible_diffuse = shaft.visible_glossy = shaft.visible_transmission = False\n    # Both strips stand in front of the mist domain, which starts at y = 3.5,\n    # and run the full height of the fall so the drop keeps its bright arcs.\n    path = Vector((7.2, 0.0, -5.0))\n    softbox(ctx, \"Rim_Strip\", look.rim_color, look.rim, (12.6, 3.2, -4.6), (0.9, 14.0), aim=path)\n    softbox(ctx, \"Edge_Strip\", look.glow, look.rim * 0.45, (1.8, 3.2, -7.0), (0.7, 11.0), aim=path)\n    softbox(ctx, \"Sky_Card\", look.card_color, look.card, (7.8, 3.2, 3.4), (7.0, 3.0))\n    softbox(ctx, \"Sky_Fill\", look.fill_color, look.fill, (12.0, -9.0, 7.5), (9.0, 7.0))\n    if look.graze:\n        graze = softbox(ctx, \"Graze_Strip\", look.graze_color, look.graze, (4.7, 3.2, -0.7), (3.2, 0.4))\n        graze.visible_transmission = False  # a reflection on the blade, not a bar in the drop","live":{}},{"name":"canopy","about":"The forest the drop refracts","first":142,"code":"    def canopy(g, direction):\n        towards = _towards(look.glow_azimuth, look.glow_elevation)\n        opening = _lobe(g, direction, towards, look.glow_tightness)\n        halo = _lobe(g, direction, towards, look.glow_tightness / 6)\n        foliage = g.span(g.noise(direction, 5.5, 4.0, 0.6), 0.36, 0.66)\n        up = g.add(\"SeparateXYZ\", {0: direction}, out=\"Z\")\n        shade = g.math(\"MULTIPLY\", g.span(up, -0.55, 0.10, 0.12, 1.0), g.span(foliage, 0, 1, 0.35, 1.0))\n        base = g.mix(g.math(\"MULTIPLY\", shade, g.span(halo, 0, 1, 0.35, 1.0)), look.deep, look.canopy)\n        light = g.math(\"MULTIPLY\", opening, g.span(foliage, 0.0, 1.0, 0.55, 1.0))\n        light = g.math(\"MULTIPLY\", light, look.glow_strength)\n        beam = g.add(\"VectorMath\", {\"Vector\": look.glow, \"Scale\": light}, operation=\"SCALE\")\n        return g.mix(1.0, base, beam, blend=\"ADD\"), look.sky_strength","live":{}}]},"edits":[{"id":"01_dawn_mist","label":"Dawn Mist","prompt":"Open on dawn. One emerald leaf backlit by low golden sun, mist drifting behind it, and a single drop about to let go.","path":"worlds/votive_dew/edits/01_dawn_mist.py","apply":[15,36],"code":"\"\"\"Edit 01. The base film: first sun through the canopy, straight at the lens.\"\"\"\n\nfrom dataclasses import replace\n\nfrom ..materials import shaders\n\nLABEL = \"Dawn Mist\"\nPROMPT = (\n    \"Open on dawn. One emerald leaf backlit by low golden sun, mist drifting behind it, \"\n    \"and a single drop about to let go.\"\n)\nDESCRIPTION = \"Golden backlight through translucent chlorophyll, soft mist and creamy bokeh.\"\n\n\ndef apply(ctx):\n    # A low sun behind the blade: rays enter below the arch and leave through\n    # the cuticle, so the lamina glows while the thick veins stay legible.\n    ctx.look = replace(\n        ctx.look,\n        sun_color=(1.0, 0.70, 0.36),\n        sun_energy=6.5,\n        glow=(1.0, 0.62, 0.18),  # gold gap in the canopy, upper left\n        canopy=(0.012, 0.170, 0.058),\n        glow_strength=2.0,\n        rim_color=(1.0, 0.86, 0.58),  # tall strip that draws the arc in the water\n        rim=5.0,\n        fill_color=(0.55, 0.85, 0.72),  # cool bounce keeps the shadows green\n        wash_color=(0.45, 1.0, 0.55),\n        mist_sun=0.07,\n    )\n    ctx.paint(\"leaf\", shaders.leaf_material(subsurface=0.62, coat=0.66, coat_roughness=0.11))\n    ctx.paint(\"mist_volume\", shaders.mist_material(color=(0.80, 1.00, 0.66), density=0.009))\n    ctx.paint(\n        \"bokeh_mote\",\n        shaders.mote_material(core=(1.0, 0.42, 0.045), edge=(0.95, 0.62, 0.08), strength=5.5),\n    )","paints":["leaf","mist_volume","bokeh_mote"],"sun":"#ffdaa2"},{"id":"02_sunset_amber","label":"Sunset Amber","prompt":"Make it the last minute of sunset. Crimson light burning through the veins, warm haze, and shadows that fall to violet.","path":"worlds/votive_dew/edits/02_sunset_amber.py","apply":[15,61],"code":"\"\"\"Edit 02. The same second of film, twelve hours later.\"\"\"\n\nfrom dataclasses import replace\n\nfrom ..materials import shaders\n\nLABEL = \"Sunset Amber\"\nPROMPT = (\n    \"Make it the last minute of sunset. Crimson light burning through the veins, \"\n    \"warm haze, and shadows that fall to violet.\"\n)\nDESCRIPTION = \"Amber-crimson backlight, violet-indigo shadows, warm haze and burning veins.\"\n\n\ndef apply(ctx):\n    # Complementary scheme: everything lit is amber, everything unlit is indigo.\n    ctx.look = replace(\n        ctx.look,\n        sun_color=(1.0, 0.27, 0.055),\n        sun_energy=11.0,\n        sun_elevation=3.0,\n        rim_color=(1.0, 0.36, 0.10),\n        rim=6.5,\n        fill_color=(0.30, 0.20, 1.0),\n        fill=0.8,\n        card_color=(0.85, 0.30, 0.75),\n        card=0.35,\n        glow=(1.0, 0.27, 0.025),\n        glow_strength=2.3,\n        glow_tightness=60.0,\n        canopy=(0.070, 0.016, 0.110),\n        deep=(0.012, 0.006, 0.042),\n        mist_sun=0.10,\n        wash_color=(0.55, 0.12, 0.60),\n        wash=1.0,\n    )\n    # Autumnal pigment. Red light has nothing to reveal in pure chlorophyll.\n    ctx.paint(\n        \"leaf\",\n        shaders.leaf_material(\n            name=\"Leaf_Ember\",\n            forest=(0.050, 0.020, 0.012),\n            lamina=(0.170, 0.034, 0.010),\n            glow=(0.620, 0.080, 0.010),\n            vein=(1.000, 0.440, 0.050),\n            rim=(1.000, 0.380, 0.080),\n            translucency=0.34,\n            vein_blend=0.80,\n        ),\n    )\n    ctx.paint(\n        \"bg_leaf\",\n        shaders.bg_leaf_material(\n            dark=(0.012, 0.005, 0.022), light=(0.060, 0.016, 0.050), through=(0.260, 0.040, 0.030)\n        ),\n    )\n    ctx.paint(\"mist_volume\", shaders.mist_material(color=(1.0, 0.44, 0.26), density=0.010))\n    ctx.paint(\n        \"bokeh_mote\",\n        shaders.mote_material(core=(1.0, 0.30, 0.04), edge=(0.95, 0.10, 0.07), strength=6.0),\n    )","paints":["leaf","bg_leaf","mist_volume","bokeh_mote"],"sun":"#ff8e42"},{"id":"03_rainstorm","label":"Rainstorm","prompt":"Bring in a storm at blue hour. Drench the leaf until it shines like lacquer and drive rain diagonally behind it.","path":"worlds/votive_dew/edits/03_rainstorm.py","apply":[45,74],"code":"\"\"\"Edit 03. A blue-hour storm. The rain falls on the capture clock.\"\"\"\n\nfrom dataclasses import replace\n\nimport numpy as np\n\nfrom ..geometry.droplet import _lathe\nfrom ..geometry.leaf import _mesh, _move, _ring_faces\nfrom ..materials import shaders\n\nLABEL = \"Rainstorm\"\nPROMPT = (\n    \"Bring in a storm at blue hour. Drench the leaf until it shines like lacquer \"\n    \"and drive rain diagonally behind it.\"\n)\nDESCRIPTION = \"Cold overcast light, a drenched lacquered cuticle and slanting shutter-streaked rain.\"\n\nFALL = np.array([-0.95, 0.0, -2.67])  # BU per frame: 8 m/s rain at 300 fps\n\n\ndef _rain(ctx, count=520, seed=7):\n    \"\"\"Streaks as long as one open shutter, recycled through a tall box.\"\"\"\n    rng = np.random.default_rng(seed)\n    low, size = np.array([-14.0, 2.1, -14.0]), np.array([32.0, 12.0, 21.0])  # clear of the blade\n    start = rng.uniform(0, 1, (count, 3)) * size\n    profile = np.array([0.0, 0.5, 0.9, 1.0, 0.8, 0.4, 0.0])\n    streak = _lathe(profile, np.linspace(0.5, -0.5, 7), 6)\n    radius = rng.uniform(0.012, 0.030, count) * (1 + 0.10 * start[:, 1])\n    shutter = rng.uniform(0.45, 0.75, count)\n\n    def posed(frame):\n        head = low + (start + FALL * frame) % size\n        body = streak[None, :, :2] * radius[:, None, None]\n        path = -streak[None, :, 2:] * shutter[:, None, None] * FALL\n        return (head[:, None] + path + np.pad(body, ((0, 0), (0, 0), (0, 1)))).reshape(-1, 3)\n\n    shells = [tuple(v + k * len(streak) for v in f) for k in range(count) for f in _ring_faces(5, 6)]\n    rain = _mesh(\"Rain_Streaks\", \"weather\", posed(0), shells, ctx.collection)\n    fade = np.tile(1 - (2 * np.abs(streak[:, 2])) ** 2, count).astype(np.float32)\n    rain.data.attributes.new(\"fade\", \"FLOAT\", \"POINT\").data.foreach_set(\"value\", fade)\n    rain.visible_shadow = False\n    ctx.on_frame.append(lambda _ctx, state: _move(rain, posed(state[\"frame\"])))\n\n\ndef apply(ctx):\n    ctx.look = replace(\n        ctx.look,\n        sun_color=(0.50, 0.70, 1.0),\n        sun_energy=2.6,\n        rim_color=(0.62, 0.82, 1.0),\n        rim=8.0,\n        fill_color=(0.35, 0.55, 1.0),\n        card_color=(0.55, 0.78, 1.0),\n        card=1.8,\n        glow=(0.30, 0.55, 0.95),\n        glow_strength=1.0,\n        canopy=(0.022, 0.060, 0.115),\n        deep=(0.003, 0.010, 0.026),\n        mist_sun=0.12,\n        wash_color=(0.25, 0.70, 1.0),\n    )\n    # A water film fills the micro-relief: near-mirror coat, deeper pigment.\n    wet = dict(roughness=0.05, coat=0.95, coat_roughness=0.05, relief=0.55, translucency=0.10)\n    dark = dict(lamina=(0.007, 0.052, 0.022), glow=(0.020, 0.110, 0.045), vein=(0.075, 0.175, 0.110))\n    ctx.paint(\"leaf\", shaders.leaf_material(\"Leaf_Drenched\", rim=(0.10, 0.24, 0.17), **dark, **wet))\n    ctx.paint(\n        \"bg_leaf\", shaders.bg_leaf_material(through=(0.012, 0.075, 0.070), roughness=0.16, specular=0.5)\n    )\n    ctx.paint(\"mist_volume\", shaders.mist_material(color=(0.62, 0.80, 1.0), density=0.014))\n    ctx.paint(\n        \"bokeh_mote\", shaders.mote_material(core=(0.45, 0.72, 1.0), edge=(0.2, 0.5, 0.8), strength=1.0)\n    )\n    _rain(ctx)\n    ctx.paint(\"weather\", shaders.streak_material())","paints":["leaf","bg_leaf","mist_volume","bokeh_mote"],"sun":"#bcdaff"},{"id":"04_morning_frost","label":"Morning Frost","prompt":"Freeze it overnight. Hoarfrost needles along the margins and veins, arctic light, and the drop turned to ice.","path":"worlds/votive_dew/edits/04_morning_frost.py","apply":[44,70],"code":"\"\"\"Edit 04. Hoarfrost grown on the leaf's own edge and vein masks.\"\"\"\n\nfrom dataclasses import replace\n\nimport numpy as np\n\nfrom . import MIDRIB, SIDES, leaf_grid, needles, weld_to_leaf\nfrom ..geometry.droplet import _lathe\nfrom ..geometry.leaf import _ring_faces\nfrom ..materials import shaders\n\nLABEL = \"Morning Frost\"\nPROMPT = (\n    \"Freeze it overnight. Hoarfrost needles along the margins and veins, \"\n    \"arctic light, and the drop turned to ice.\"\n)\nDESCRIPTION = \"Arctic light, rime grown from the edge and vein masks, and a drop of clouded ice.\"\n\n\ndef _hoarfrost(ctx, seed=11):\n    \"\"\"Needles seeded where `edge_mask` > 0.65, with finer growth on veins.\"\"\"\n    rng = np.random.default_rng(seed)\n    leaf = leaf_grid(ctx)\n    blade = (leaf[\"u_along\"] > 0.14) & (leaf[\"u_along\"] \u003c 0.985)\n    upper = np.arange(SIDES) \u003c= 2 * MIDRIB\n    margin = leaf[\"index\"][blade & (leaf[\"edge_mask\"] > 0.65)]\n    veins = leaf[\"index\"][blade & upper & (leaf[\"vein_mask\"] > 0.55) & (leaf[\"edge_mask\"] \u003c 0.5)]\n    # Clusters: a few sites, each with several needles of mixed length.\n    margin = np.repeat(rng.choice(margin, 620, replace=False), 4)\n    veins = np.repeat(rng.choice(veins, 260, replace=False), 3)\n    index = np.r_[margin, veins]\n    height = np.r_[rng.gamma(3.2, 0.024, len(margin)), rng.gamma(3.0, 0.011, len(veins))]\n    # Fine rime at the drip tip, so the neck hangs from a clean point.\n    height *= 1 - 0.4 * np.clip((leaf[\"u_along\"].ravel()[index - 1] - 0.940) / 0.006, 0, 1)\n    radius = 0.006 + 0.085 * height\n    crystal = _lathe(np.array([0.0, 1.0, 0.85, 0.0]), np.array([-0.1, 0.0, 0.62, 1.0]), 6)\n    local = needles(rng, radius, height, tilt=0.65)\n    # Listing the base pole first gives inward winding, so reverse each face.\n    faces = [f[::-1] for f in _ring_faces(2, 6)]\n    ice = shaders.crystal_material()\n    weld_to_leaf(ctx, \"Hoarfrost\", index, crystal, faces, local, ice, smooth=False)\n\n\ndef apply(ctx):\n    ctx.look = replace(\n        ctx.look,\n        sun_color=(0.72, 0.90, 1.0),\n        sun_energy=5.5,\n        rim_color=(0.80, 0.95, 1.0),\n        rim=7.0,\n        fill_color=(0.62, 0.85, 1.0),\n        fill=1.0,\n        card_color=(0.80, 0.94, 1.0),\n        card=1.2,\n        glow=(0.62, 0.88, 1.0),\n        canopy=(0.100, 0.215, 0.290),\n        deep=(0.022, 0.060, 0.095),\n        mist_sun=0.22,\n        wash_color=(0.55, 0.90, 1.0),\n    )\n    cold = dict(forest=(0.010, 0.050, 0.040), lamina=(0.030, 0.150, 0.100), glow=(0.120, 0.330, 0.200))\n    ctx.paint(\"leaf\", shaders.leaf_material(\"Leaf_Rimed\", rime=0.92, vein=(0.5, 0.8, 0.8), **cold))\n    ice = dict(ior=1.31, roughness=0.035, crystal=0.55, frosting=0.55)\n    ctx.paint(\"water\", shaders.water_material(\"Clouded_Ice\", tint=(0.93, 0.985, 1.0), **ice))\n    ctx.paint(\"bg_leaf\", shaders.bg_leaf_material(light=(0.06, 0.15, 0.16), through=(0.10, 0.25, 0.27)))\n    ctx.paint(\"mist_volume\", shaders.mist_material(color=(0.82, 0.94, 1.0), density=0.013))\n    ctx.paint(\n        \"bokeh_mote\", shaders.mote_material(core=(0.75, 0.94, 1.0), edge=(0.4, 0.8, 1.0), strength=3.0)\n    )\n    _hoarfrost(ctx)","paints":["leaf","water","bg_leaf","mist_volume","bokeh_mote"],"sun":"#ddf3ff"},{"id":"05_mechanical_brass","label":"Mechanical Brass","prompt":"Rebuild it as a watchmaker would: engraved antique brass, a copper bezel, tiny slotted screws and copper rings down the midrib, and a drop of optical glass.","path":"worlds/votive_dew/edits/05_mechanical_brass.py","apply":[51,84],"code":"\"\"\"Edit 05. The leaf remade at a watchmaker's bench. Only its surface changes.\"\"\"\n\nfrom dataclasses import replace\n\nimport numpy as np\n\nfrom . import MIDRIB, flat_scale, leaf_grid, slotted_head, weld_to_leaf\nfrom ..geometry.droplet import _lathe\nfrom ..geometry.leaf import _ring_faces\nfrom ..materials import shaders\n\nLABEL = \"Mechanical Brass\"\nPROMPT = (\n    \"Rebuild it as a watchmaker would: engraved antique brass, a copper bezel, \"\n    \"tiny slotted screws and copper rings down the midrib, and a drop of optical glass.\"\n)\nDESCRIPTION = \"Engraved satin brass, copper bezel, seated rivets and rings, and dispersive glass.\"\n\n\ndef _fittings(ctx):\n    \"\"\"Slotted screws in recessed filigree rings, and rivets inside the bezel.\"\"\"\n    leaf = leaf_grid(ctx)\n    pick = lambda u, side: leaf[\"index\"][np.argmin(abs(leaf[\"u_along\"][:, 0] - u)), side]\n    stations = np.linspace(0.20, 0.90, 14)\n    size = 0.216 * (1 - 0.55 * stations)\n    turn = np.linspace(0, 2 * np.pi, 15)\n    # Closed torus profile revolved as a lathe with a pinched centre.\n    ring = _lathe(\n        np.r_[0, 0.80 - 0.17 * np.cos(turn[:14]), 0], np.r_[0.02, 0.17 * np.sin(turn[:14]), -0.02], 40\n    )\n    dish = _lathe(np.array([0, 0.80, 0.80, 0]), np.array([0.07, 0.07, -0.25, -0.25]), 40)\n    dome = _lathe(np.array([0, 0.45, 0.8, 1, 1, 0]), np.array([0.7, 0.6, 0.35, 0.05, -0.3, -0.3]), 16)\n    copper = shaders.metal_material(\"Rose_Copper\", (0.90, 0.36, 0.17), 0.12)\n    polished = shaders.metal_material(\"Polished_Brass\", (0.95, 0.66, 0.24), 0.10)\n    satin = shaders.metal_material(\"Satin_Screw\", (1.0, 0.74, 0.36), 0.27)  # shows its slot\n    black = shaders.metal_material(\"Blackened_Seat\", (0.030, 0.022, 0.018), 0.38)\n\n    midrib = np.array([pick(u, MIDRIB) for u in stations])\n    weld_to_leaf(ctx, \"Midrib_Rings\", midrib, ring, _ring_faces(14, 40), flat_scale(size, size), copper)\n    weld_to_leaf(ctx, \"Ring_Seats\", midrib, dish, _ring_faces(2, 40), flat_scale(size, size), black)\n    # One screw per ring. The slots are clocked towards the lens, give or take a hair.\n    clocked = 2.0 + 0.2 * np.sin(5.0 * np.arange(len(size)))\n    driven = flat_scale(size * 0.56, size * 0.50, spin=clocked)\n    weld_to_leaf(ctx, \"Midrib_Screws\", midrib, *slotted_head(), driven, satin, smooth=False)\n    border = np.linspace(0.20, 0.88, 26)\n    sites = np.array([pick(u, side) for u in border for side in (4, 2 * MIDRIB - 4)])\n    radius = np.full(len(sites), 0.034)\n    weld_to_leaf(ctx, \"Rivets\", sites, dome, _ring_faces(4, 16), flat_scale(radius, radius), polished)\n\n\ndef apply(ctx):\n    ctx.look = replace(\n        ctx.look,\n        sun_color=(1.0, 0.58, 0.24),\n        sun_energy=3.0,\n        rim_color=(0.50, 0.74, 1.0),  # cool steel window against warm tungsten\n        rim=9.0,\n        graze_color=(0.26, 0.56, 1.0),  # the same steel, skimming the lacquer\n        graze=0.22,\n        fill_color=(1.0, 0.62, 0.30),\n        fill=1.2,\n        card_color=(1.0, 0.70, 0.38),\n        card=3.0,\n        glow=(1.0, 0.44, 0.12),\n        glow_strength=1.2,\n        canopy=(0.050, 0.026, 0.012),\n        deep=(0.006, 0.005, 0.007),\n        mist_sun=0.05,\n        wash_color=(1.0, 0.55, 0.22),\n    )\n    ctx.paint(\"leaf\", shaders.brass_leaf_material())\n    glass = dict(ior=1.62, dispersion=0.06, film_nm=420.0, roughness=0.0)\n    ctx.paint(\"water\", shaders.water_material(\"Optical_Glass\", tint=(1.0, 0.995, 0.985), **glass))\n    bronze = dict(dark=(0.020, 0.012, 0.007), light=(0.120, 0.062, 0.025), through=(0.16, 0.08, 0.03))\n    ctx.paint(\"bg_leaf\", shaders.bg_leaf_material(metallic=0.9, translucency=0.0, roughness=0.38, **bronze))\n    ctx.paint(\n        \"bark\",\n        shaders.bark_material(light=(0.20, 0.13, 0.08), moss_amount=0.0, metallic=0.8, roughness=0.42),\n    )\n    ctx.paint(\"mist_volume\", shaders.mist_material(color=(1.0, 0.76, 0.50), density=0.005))\n    ctx.paint(\n        \"bokeh_mote\", shaders.mote_material(core=(1.0, 0.46, 0.10), edge=(1.0, 0.62, 0.26), strength=5.0)\n    )\n    _fittings(ctx)","paints":["leaf","water","bg_leaf","bark","mist_volume","bokeh_mote"],"sun":"#ffc886"}],"checks":[["sample count","720","==","720"],["film samples","72","==","72"],["time error s","4.441e-16","\u003c","1e-14"],["frame decimation errors","0","==","0"],["phase errors","0","==","0"],["finite","1","==","1"],["effective bond error","4.441e-16","\u003c","1e-12"],["largest prior bond","0.9235","\u003c","0.9267"],["rupture bond","0.932",">=","0.9267"],["minimum attached neck m","4.81e-05",">","0"],["largest neck increase m","0","\u003c","1e-15"],["ruptured neck m","0","==","0"],["similarity samples","119",">=","110"],["neck length gain m","0.002497",">","0.001"],["neck similarity relative spread","3.468e-16","\u003c","1e-10"],["unloading jump error mps2","8.882e-15","\u003c","1e-10"],["upward acceleration mps2","12.33",">","0"],["clamp displacement m","0","\u003c","1e-14"],["tip deflection m","0.00255",">=","0.0015"],["upward recoil m","0.00383",">=","0.00025"],["young laplace dimensionless","2.379e-09","\u003c","1e-06"],["arc speed error","2.593e-11","\u003c","1e-06"],["attached volume relative","7.105e-15","\u003c","1e-10"],["profile integral relative","1.642e-11","\u003c","1e-10"],["profile trapezoid relative","9.172e-06","\u003c","0.0001"],["profile min depth step m","4.105e-08",">","0"],["profile waist error m","0","\u003c","1e-13"],["attached clearance m","0",">=","-1e-06"],["contact gap m","0","\u003c","1e-12"],["contact anchor error m","0","\u003c","1e-10"],["residual contact m","0","\u003c","1e-12"],["residual min height m","0.001093",">","0"],["residual min base m","0.0002734",">","0"],["residual volume relative","4.441e-16","\u003c","1e-10"],["hero volume relative","1.332e-15","\u003c","1e-10"],["declared hero volume relative","1.332e-15","\u003c","1e-10"],["minimum radius over R0","0.8142",">","0.55"],["peak quadrupole","0.136",">=","0.1"],["a2 analytic error","0","\u003c","1e-06"],["a3 analytic error","0","\u003c","1e-06"],["hero newton error mps2","1.776e-15","\u003c","1e-08"],["hero velocity integral mps","9.693e-11","\u003c","1e-08"],["hero position integral m","7.175e-12","\u003c","1e-09"],["hero detached clearance m","0.003517",">","0"],["hero residual clearance m","0.002205",">","0"],["hero flight jerk mps3","2.325","\u003c","100"],["sat0 volume relative","8.882e-16","\u003c","1e-10"],["sat0 newton error mps2","1.776e-15","\u003c","1e-08"],["sat0 velocity integral mps","1.002e-09","\u003c","1e-08"],["sat0 position integral m","5.609e-11","\u003c","1e-09"],["sat0 detached clearance m","0.002299",">","0"],["sat0 residual clearance m","0.001011",">","0"],["sat0 flight jerk mps3","18.17","\u003c","100"],["sat1 volume relative","8.882e-16","\u003c","1e-10"],["sat1 newton error mps2","3.553e-15","\u003c","1e-08"],["sat1 velocity integral mps","2.1e-09","\u003c","1e-08"],["sat1 position integral m","8.269e-11","\u003c","1e-09"],["sat1 detached clearance m","0.00151",">","0"],["sat1 residual clearance m","0.0002669",">","0"],["sat1 flight jerk mps3","26.79","\u003c","100"],["volume partition relative","1.332e-15","\u003c","1e-12"],["satellite trail m","0.003398",">","0"],["free surface gap 0 1 m","0.0003337",">","0"],["free surface gap 0 2 m","0.00142",">","0"],["free surface gap 1 2 m","0.0001785",">","0"],["satellite separation m","0.005717",">=","0.002"],["hero descent m","0.06379",">=","0.035"],["hero descent upper limit m","0.06379","\u003c","0.065"],["leaf jerk mps3","1584","\u003c","3000"],["pendant jerk mps3","8294","\u003c","1.153e+04"],["terminal neck jerk mps3","1.275e+05","\u003c","1.73e+05"]]}</script>
+
+<script>
+(() => {
+  const WORLD = JSON.parse(document.getElementById("world").textContent);
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const el = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  };
+  const FPS = 24, FRAMES = 72, LENGTH = FRAMES / FPS, MS_PER_FRAME = 1000 / (FPS * 12.5);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PHASES = [
+    [0, "Pendant Slide"],
+    [WORLD.phases[1], "Capillary Neck Pinch-Off"],
+    [WORLD.phases[2], "Snap-Back Recoil & Satellites"],
+    [WORLD.phases[3], "Rayleigh–Lamb Descent"],
+  ];
+  const phaseAt = (frame) => PHASES.findLastIndex(([start]) => frame >= start);
+
+  /* Code listing with the file's own line numbers ------------------------ */
+  const TOKENS = /("""[\s\S]*?"""|f?"(?:[^"\\\n]|\\.)*")|(#[^\n]*)|\b(def|return|if|elif|else|for|in|not|and|or|lambda|from|import|yield|raise|while|break|continue|is|None|True|False)\b|\b(\d[\d_]*(?:\.\d+)?(?:e[-+]?\d+)?)\b/g;
+  function rows(code, first) {
+    const lines = [[]];
+    const push = (text, kind) => text.split("\n").forEach((part, i) => {
+      if (i) lines.push([]);
+      if (part) lines.at(-1).push(kind ? el("span", { className: "t-" + kind, textContent: part }) : part);
+    });
+    let at = 0, naming = false;
+    const plain = (text) => {
+      const name = naming && text.match(/^(\s*)(\w+)([\s\S]*)$/);
+      if (name) { push(name[1]); push(name[2], "f"); push(name[3]); naming = false; }
+      else push(text);
+    };
+    for (const m of code.matchAll(TOKENS)) {
+      if (m.index > at) plain(code.slice(at, m.index));
+      push(m[0], m[1] ? "s" : m[2] ? "c" : m[3] ? "k" : "n");
+      naming = m[3] === "def";
+      at = m.index + m[0].length;
+    }
+    plain(code.slice(at));
+    return lines.map((parts, i) => {
+      const row = el("span", { className: "row" }, ...parts, "\n");
+      row.dataset.n = first + i;
+      return row;
+    });
+  }
+
+  /* A film deck: stacked clips on one clock ------------------------------- */
+  // readyState falls during every seek, so a deck remembers that a clip has loaded.
+  const loaded = new WeakSet();
+  const ready = (video) => loaded.has(video) && !video.error;
+  $$("video").forEach((video) => {
+    if (video.readyState >= 2) loaded.add(video);
+    else video.addEventListener("loadeddata", () => loaded.add(video));
+  });
+  function seek(video, t) {
+    if (!video.seeking && Math.abs(video.currentTime - t) < 1e-4) return Promise.resolve();
+    return new Promise((done) => {
+      const timer = setTimeout(done, 800);
+      video.addEventListener("seeked", () => { clearTimeout(timer); done(); }, { once: true });
+      video.currentTime = t;
+    });
+  }
+
+  /* `python3 -m http.server` ignores byte ranges, and Chrome then refuses to
+     seek. The clips are under 1 MB, so hold such a clip in memory instead. */
+  async function makeSeekable(video) {
+    const { seekable } = video;
+    if (seekable.length && seekable.end(0) > LENGTH - .1) return;
+    if (!location.protocol.startsWith("http") || video.src.startsWith("blob:")) return;
+    try {
+      const clip = await (await fetch(video.src)).blob();
+      const reloaded = new Promise((done) => video.addEventListener("loadeddata", done, { once: true }));
+      video.src = URL.createObjectURL(clip);
+      await reloaded;
+    } catch { /* it still plays from the start, only seeking is lost */ }
+  }
+
+  class Deck {
+    constructor(root, onFrame = () => {}) {
+      this.root = root;
+      this.onFrame = onFrame;
+      this.t = 0;
+      this.playing = false;
+      this.held = false;      // the visitor stopped it, so scrolling must not restart it
+      this.visible = false;
+      this.switching = 0;
+      this.frame = -1;
+      this.range = $("input[type=range]", root);
+      this.out = Object.fromEntries($$("[data-out]", root).map((n) => [n.dataset.out, n]));
+      this.layers = Object.fromEntries($$(".layer", root).map((n) => [n.dataset.clip, { root: n, video: $("video", n) }]));
+      this.on = Object.values(this.layers)[0];
+      root.dataset.active = this.on.root.dataset.clip;
+
+      const track = $(".track", root);
+      for (const [start] of PHASES.slice(1)) track.append(this.tick(start));
+      for (const pin of $$("[data-jump]", root)) {
+        track.append(this.tick(+pin.dataset.jump, "pin"));
+        pin.addEventListener("click", () => this.hold(+pin.dataset.jump));
+      }
+      for (const layer of Object.values(this.layers)) {
+        layer.video.addEventListener("loadeddata", async () => {
+          await makeSeekable(layer.video);
+          await seek(layer.video, this.t);
+          layer.root.classList.add("ready");
+          if (layer === this.on && this.playing) this.start(layer.video);
+          this.paint(true);
+        });
+        layer.video.addEventListener("error", () => this.paint(true));
+        layer.video.addEventListener("seeked", () => {
+          if (layer !== this.on || this.wanted == null) return;
+          const t = this.wanted;
+          this.wanted = null;
+          layer.video.currentTime = t;
+        });
+      }
+      $(".play", root).addEventListener("click", () => this.toggle());
+      $(".screen", root).addEventListener("click", (e) => { if (!e.target.closest(".wipe")) this.toggle(); });
+      this.range.addEventListener("input", () => this.hold(+this.range.value));
+
+      new IntersectionObserver(([entry], watcher) => {
+        if (!entry.isIntersecting) return;
+        watcher.disconnect();
+        for (const { video } of Object.values(this.layers)) { video.preload = "auto"; video.load(); }
+      }, { rootMargin: "900px 0px" }).observe(root);
+      new IntersectionObserver(([entry]) => {
+        this.visible = entry.intersectionRatio >= .45;
+        if (this.visible && !this.held && !calm) this.play();
+        else if (!entry.isIntersecting) this.pause();
+      }, { threshold: [0, .45] }).observe($(".screen", root));
+      this.paint(true);
+    }
+    tick(frame, kind = "") {
+      const mark = el("i", { className: kind });
+      mark.style.setProperty("--at", frame / (FRAMES - 1));
+      return mark;
+    }
+    start(video) { video.play().catch(() => {}); }
+    play() {
+      if (this.playing) return;
+      this.playing = true;
+      if (ready(this.on.video)) this.start(this.on.video);
+      this.last = performance.now();
+      requestAnimationFrame((now) => this.run(now));
+      this.paint(true);
+    }
+    pause() {
+      this.sync();
+      this.playing = false;
+      this.on.video.pause();
+      this.paint(true);
+    }
+    toggle() {
+      this.held = this.playing;
+      this.playing ? this.pause() : this.play();
+    }
+    /* Stop on the middle of a frame, where rounding cannot pick its neighbour. */
+    hold(frame) {
+      this.held = true;
+      this.playing = false;
+      this.on.video.pause();
+      this.t = (frame + .5) / FPS;
+      if (ready(this.on.video)) {
+        if (this.on.video.seeking) this.wanted = this.t;
+        else this.on.video.currentTime = this.t;
+      }
+      this.paint(true);
+    }
+    sync() {
+      const { video } = this.on;
+      if (this.playing && !this.busy && ready(video) && !video.seeking) this.t = video.currentTime;
+    }
+    run(now) {
+      if (!this.playing) return;
+      if (ready(this.on.video)) this.sync();
+      else if (!this.busy) this.t = (this.t + Math.max(0, Math.min(now - this.last, 100)) / 1000) % LENGTH;
+      this.last = now;
+      this.paint();
+      requestAnimationFrame((next) => this.run(next));
+    }
+    /* Hold the outgoing frame, cue the next clip to the same instant, then cut. */
+    async show(id) {
+      const next = this.layers[id];
+      this.root.dataset.active = id;
+      if (next === this.on && !this.busy) return;
+      this.sync();
+      const turn = ++this.switching, t = this.t;
+      this.busy = true;
+      this.wanted = null;
+      this.on.video.pause();
+      if (ready(next.video)) await seek(next.video, t);
+      if (turn !== this.switching) return;
+      this.on.root.classList.remove("on");
+      this.on = next;
+      next.root.classList.add("on");
+      this.busy = false;
+      // The visitor may have scrubbed or paused while the clip was being cued.
+      if (this.t !== t && ready(next.video)) next.video.currentTime = this.t;
+      if (this.playing && ready(next.video)) this.start(next.video);
+      this.paint(true);
+    }
+    paint(force) {
+      const frame = Math.min(FRAMES - 1, Math.floor((this.t % LENGTH) * FPS + 1e-3));
+      if (frame === this.frame && !force) return;
+      this.frame = frame;
+      const phase = phaseAt(frame), ms = (frame * MS_PER_FRAME).toFixed(1);
+      this.range.value = frame;
+      this.range.style.setProperty("--fill", (frame / (FRAMES - 1)) * 100 + "%");
+      this.range.setAttribute("aria-valuetext", `Frame ${frame}, ${ms} milliseconds, ${PHASES[phase][1]}`);
+      const text = { time: (frame / FPS).toFixed(2), frame, ms, phase: PHASES[phase][1] };
+      for (const key in text) if (this.out[key]) this.out[key].textContent = text[key];
+      this.root.classList.toggle("playing", this.playing);
+      $(".play", this.root).setAttribute("aria-label", this.playing ? "Pause" : "Play");
+      $(".still-note", this.root).hidden = !this.on.video.error;
+      Object.assign(this.root.dataset, { frame, playing: this.playing, source: ready(this.on.video) ? "video" : "still" });
+      this.onFrame(frame, phase);
+    }
+  }
+  const press = (buttons, chosen) => buttons.forEach((b) => b.setAttribute("aria-pressed", b === chosen));
+
+  /* Hero: two copies of the clip, dissolving into each other ------------- */
+  {
+    const film = $(".hero-film"), button = $(".hero-pause"), section = $(".hero"), clips = $$("video", film);
+    let current = 0, wanted = !calm, inView = true, alive = false;
+    const apply = () => {
+      const go = wanted && inView;
+      section.classList.toggle("playing", wanted);
+      button.setAttribute("aria-label", wanted ? "Pause film" : "Play film");
+      if (!go) { clips.forEach((v) => v.pause()); return; }
+      clips[current].classList.add("on");
+      clips[current].play().catch(() => { wanted = false; apply(); });
+      if (!alive) { alive = true; requestAnimationFrame(watch); }
+    };
+    const watch = () => {
+      if (!(wanted && inView)) { alive = false; return; }
+      const from = clips[current], to = clips[1 - current];
+      if (from.currentTime > LENGTH - .55 && ready(to)) {
+        to.currentTime = 0;
+        to.play().catch(() => {});
+        from.classList.replace("on", "under");
+        to.classList.remove("under");
+        to.classList.add("on");
+        current = 1 - current;
+        setTimeout(() => from.classList.remove("under"), 520);
+      } else if (from.ended) { from.currentTime = 0; from.play().catch(() => {}); }
+      requestAnimationFrame(watch);
+    };
+    button.addEventListener("click", () => { wanted = !wanted; apply(); });
+    clips[0].addEventListener("error", () => { button.hidden = true; });
+    if (ready(clips[0])) apply(); else clips[0].addEventListener("loadeddata", apply, { once: true });
+    new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; if (ready(clips[0])) apply(); }).observe(film);
+  }
+
+  /* Section 2: passes, live code and the wipe ----------------------------- */
+  {
+    const panel = $("#source"), listing = $(".listing", panel), index = $(".index", panel), files = $(".files", panel);
+    const FILE_FOR = { scene: "physics/solver.py", materials: "materials/shaders.py", film: "lighting/rig.py" };
+    let phase = 0, marks = [];
+    const light = () => marks.forEach(({ chip, rows, live }) => {
+      const spans = live[phase] || [];
+      chip.classList.toggle("live", spans.length > 0);
+      rows.forEach((row) => row.classList.toggle("live", spans.some(([a, b]) => row.dataset.n >= a && row.dataset.n <= b)));
+    });
+    function open(path) {
+      panel.dataset.file = path;
+      press($$("button", files), $(`[data-file="${path}"]`, files));
+      const source = WORLD.files[path];
+      $(".path", panel).textContent = `worlds/votive_dew/${path}`;
+      listing.replaceChildren();
+      index.replaceChildren();
+      listing.scrollTop = listing.scrollLeft = 0;
+      marks = source.map((part) => {
+        const title = el("h4", { textContent: `${part.about}, lines ${part.first}–${part.first + part.code.split("\n").length - 1}` });
+        const lines = rows(part.code, part.first);
+        const chip = el("button", { type: "button", textContent: part.name });
+        chip.addEventListener("click", () => reveal(title));
+        listing.append(title, el("pre", {}, ...lines));
+        index.append(chip);
+        return { chip, title, rows: lines, live: part.live };
+      });
+      light();
+    }
+    const reveal = (node) => listing.scrollTo({ top: node.offsetTop, behavior: calm ? "auto" : "smooth" });
+    for (const path in WORLD.files) {
+      const tab = el("button", { type: "button", textContent: path.split("/")[1], title: path });
+      tab.dataset.file = path;
+      tab.addEventListener("click", () => open(path));
+      files.append(tab);
+    }
+
+    const root = $("#stage-deck"), wipe = $(".wipe", root), compare = $("#compare");
+    const gauge = Object.fromEntries(["neck", "speed", "tip"].map((k) => [k, $(`[data-out=${k}]`, root)]));
+    const passes = $$("[data-show]", root);
+    const signed = (v) => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2);
+    const setCompare = (on) => {
+      wipe.hidden = !on;
+      root.dataset.compare = on;
+      compare.setAttribute("aria-pressed", on);
+      press(passes, on ? null : passes.find((b) => b.dataset.show === root.dataset.active));
+    };
+    const deck = new Deck(root, (frame, now) => {
+      const { neck, speed, tip } = WORLD.trace;
+      gauge.neck.textContent = neck[frame] ? `${neck[frame].toFixed(3)} mm` : "Released";
+      gauge.speed.textContent = `${speed[frame].toFixed(2)} m/s`;
+      gauge.tip.textContent = `${signed(tip[frame])} mm`;
+      if (now !== phase) { phase = now; light(); }
+      // The wipe compares two stills of frame 38, so leaving that frame closes it.
+      if (!wipe.hidden && (frame !== 38 || root.classList.contains("playing"))) setCompare(false);
+    });
+    passes.forEach((button) => button.addEventListener("click", () => {
+      deck.show(button.dataset.show);
+      setCompare(false);
+      open(FILE_FOR[button.dataset.show]);
+    }));
+    $$("[data-jump]", root).forEach((pin) => pin.addEventListener("click", () => {
+      const lit = marks.find(({ chip }) => chip.textContent === pin.dataset.code) || marks.find(({ live }) => live[phase]?.length);
+      if (lit) reveal(lit.title);
+    }));
+    compare.addEventListener("click", () => {
+      const on = wipe.hidden;
+      if (on) deck.hold(38);
+      setCompare(on);
+    });
+
+    const grip = $(".grip", wipe);
+    let x = 64.7;
+    const slide = (value) => {
+      x = Math.max(0, Math.min(100, value));
+      wipe.style.setProperty("--x", x + "%");
+      grip.setAttribute("aria-valuenow", Math.round(x));
+      grip.setAttribute("aria-valuetext", `${Math.round(x)}% Scene`);
+    };
+    const drag = (e) => {
+      const box = wipe.getBoundingClientRect();
+      slide(((e.clientX - box.left) / box.width) * 100);
+    };
+    wipe.addEventListener("pointerdown", (e) => { wipe.setPointerCapture(e.pointerId); drag(e); grip.focus({ preventScroll: true }); e.preventDefault(); });
+    wipe.addEventListener("pointermove", (e) => { if (wipe.hasPointerCapture(e.pointerId)) drag(e); });
+    grip.addEventListener("keydown", (e) => {
+      const to = { ArrowLeft: x - 2, ArrowDown: x - 2, ArrowRight: x + 2, ArrowUp: x + 2, Home: 0, End: 100 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      slide(to);
+    });
+    open(FILE_FOR.scene);
+  }
+
+  /* Section 3: edits ------------------------------------------------------ */
+  {
+    const ROLES = { leaf: "leaf", water: "drop", bg_leaf: "background leaves", bark: "twig", mist_volume: "mist", bokeh_mote: "bokeh" };
+    const ADDS = {
+      "01_dawn_mist": "Nothing. This is the base film.",
+      "02_sunset_amber": "Nothing",
+      "03_rainstorm": "520 rain streaks behind the leaf",
+      "04_morning_frost": "3,260 frost needles, welded to the leaf",
+      "05_mechanical_brass": "14 slotted screws in rings and 52 rivets, welded to the leaf",
+    };
+    const note = $("#note"), listing = $(".listing", note), whole = $("#whole");
+    const field = (name) => $(`[data-note=${name}]`, note);
+    const deck = new Deck($("#edit-deck"));
+    const steps = $$(".rail button");
+    let edit;
+    const list = () => {
+      const full = whole.getAttribute("aria-pressed") === "true";
+      const lines = edit.code.split("\n"), [a, b] = full ? [1, lines.length] : edit.apply;
+      field("path").textContent = `${edit.path.split("/").slice(-2).join("/")}, ${full ? `all ${b} lines` : `lines ${a}–${b} of ${lines.length}`}`;
+      whole.textContent = full ? "Show apply() only" : "Show whole file";
+      listing.replaceChildren(el("pre", {}, ...rows(lines.slice(a - 1, b).join("\n"), a)));
+      listing.scrollTop = listing.scrollLeft = 0;
+    };
+    const open = (id) => {
+      edit = WORLD.edits.find((e) => e.id === id);
+      note.dataset.edit = id;
+      note.style.setProperty("--sun", edit.sun);
+      field("title").textContent = `Direction for ${edit.label}`;
+      field("prompt").textContent = `“${edit.prompt}”`;
+      const painted = ["Light", ...edit.paints.map((role) => ROLES[role])];
+      field("paints").textContent = painted.slice(0, -1).join(", ") + " and " + painted.at(-1);
+      field("adds").textContent = ADDS[id];
+      list();
+    };
+    steps.forEach((step) => {
+      const id = step.dataset.show;
+      step.style.setProperty("--sun", WORLD.edits.find((e) => e.id === id).sun);
+      step.addEventListener("click", () => { press(steps, step); open(id); deck.show(id); });
+    });
+    whole.addEventListener("click", () => {
+      whole.setAttribute("aria-pressed", whole.getAttribute("aria-pressed") !== "true");
+      list();
+    });
+    open(WORLD.edits[0].id);
+  }
+
+  /* Section 4: certificate and lightbox ----------------------------------- */
+  $(".checks tbody").append(...WORLD.checks.map(([name, value, comparison, limit]) =>
+    el("tr", {}, ...[name, value, `${comparison} ${limit}`].map((textContent) => el("td", { textContent })))));
+  {
+    const box = $("#lightbox"), picture = el("img"), size = $("[data-size]", box);
+    const resize = (actual) => { box.classList.toggle("actual", actual); size.textContent = actual ? "Fit to screen" : "Actual size"; };
+    for (const button of $$(".zoom")) {
+      const image = $("img", button), figure = button.closest("figure");
+      const lost = () => { figure.classList.add("missing"); button.disabled = true; };
+      image.addEventListener("error", lost);
+      button.setAttribute("aria-label", `Enlarge: ${image.alt}`);
+      button.addEventListener("click", () => {
+        picture.src = image.src;
+        picture.alt = image.alt;
+        $(".pan", box).append(picture);
+        $("footer span", box).textContent = $("figcaption", figure).textContent;
+        resize(false);
+        box.showModal();
+      });
+    }
+    const toggle = () => resize(!box.classList.contains("actual"));
+    picture.addEventListener("click", toggle);
+    size.addEventListener("click", toggle);
+    $("[data-close]", box).addEventListener("click", () => box.close());
+    box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
+  }
+
+  /* Section 5: commands --------------------------------------------------- */
+  {
+    const form = $("#builder");
+    form.edit.append(...WORLD.edits.map((e) => el("option", { value: e.id, textContent: `${e.id.slice(0, 2)}: ${e.label}` })));
+    const write = () => {
+      const [edit, stage, camera, frames] = ["edit", "stage", "camera", "frames"].map((k) => form[k].value);
+      const clip = frames.includes("-"), name = `verify/renders/local/${edit}_${stage}_${camera}`;
+      $("#render").textContent = [
+        "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup",
+        "  --python worlds/votive_dew/build_world.py --",
+        `  --edit ${edit} --stage ${stage} --camera ${camera} --frames ${frames}`,
+        clip ? "  --width 960 --height 540 --samples 48" : "  --width 1280 --height 720 --samples 64",
+        `  --out ${name}${clip ? "" : `_${frames}.png`}`,
+      ].join(" \\\n");
+      $("#encode").textContent = `python3 engine/ratchet_harness.py clip \\\n  --frames ${name} \\\n  --out ${name}.mp4`;
+      $("#encode-box").hidden = !clip;
+    };
+    form.addEventListener("input", write);
+    write();
+    for (const button of $$("[data-copy]")) button.addEventListener("click", async () => {
+      const target = $("#" + button.dataset.copy);
+      let copied = true;
+      try { await navigator.clipboard.writeText(target.textContent); }
+      catch { getSelection().selectAllChildren(target); copied = document.execCommand("copy"); }
+      button.textContent = copied ? "Copied" : "Press ⌘C";
+      setTimeout(() => { button.textContent = "Copy"; }, 1600);
+    });
+  }
+
+  /* Navigation ------------------------------------------------------------ */
+  const links = $$(".bar nav a");
+  const spy = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
+    const link = links.find((a) => a.hash === "#" + target.id);
+    isIntersecting ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current");
+  }), { rootMargin: "-45% 0px -54% 0px" });
+  $$("section[id]").forEach((section) => spy.observe(section));
+  const menu = $(".menu");
+  menu.addEventListener("click", (e) => { if (e.target.closest("a")) menu.open = false; });
+})();
+</script>
+</body>
+</html>

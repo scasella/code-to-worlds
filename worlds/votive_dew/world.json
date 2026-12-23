@@ -1,0 +1,151 @@
+{
+  "id": "votive_dew",
+  "title": "Votive Dew",
+  "tagline": "One drop leaves one leaf. 0.24 s of verified physics, seen over 3 s.",
+  "runner": "worlds/votive_dew/build_world.py",
+  "film": {
+    "frames": [
+      0,
+      71
+    ],
+    "fps": 24
+  },
+  "physics": {
+    "certificate": "worlds/votive_dew/physics/physics_cert.json",
+    "all_passed": true,
+    "checks_passed": 71,
+    "checks_total": 71,
+    "summary": {
+      "duration_s": 3.0,
+      "fps": 24,
+      "n_frames": 72,
+      "time_scale": 12.5,
+      "physical_duration_s": 0.24,
+      "capture_fps": 300.0,
+      "t_detach_s": 1.6541666666666666,
+      "t_detach_film_s": 1.6541666666666666,
+      "t_detach_phys_s": 0.13233333333333333,
+      "detach_frame": 40,
+      "detach_substep": 397,
+      "bond_number_static": 0.6808214114010989,
+      "bond_number_detach": 0.9319863452623388,
+      "bond_number_critical": 0.9266666666666665,
+      "loaded_acc_at_release_mps2": 3.619051868695074,
+      "capillary_length_mm": 2.7268793009732133,
+      "capillary_time_ms": 12.496067375884195,
+      "neck_duration_phys_s": 0.039987415602829424,
+      "neck_duration_frames": 11.996224680848828,
+      "rayleigh_f2_hz": 36.72858786371059,
+      "rayleigh_f3_hz": 63.61578027020438,
+      "gamma2_per_s": 1.017557048629884,
+      "gamma3_per_s": 2.849159736163675,
+      "leaf_f1_hz": 10.2,
+      "recoil_amplitude_mm": 3.8297168129032553,
+      "max_tip_deflection_mm": 2.5495679505123,
+      "drop_distance_mm": 63.79144309441961,
+      "visible_frame_drop_mm": 60.413063318766696,
+      "satellite_radii_mm": [
+        0.44042260963149715,
+        0.305371981866927
+      ]
+    }
+  },
+  "cameras": [
+    {
+      "id": "hero",
+      "label": "Hero",
+      "lens_mm": 100,
+      "held_out": false,
+      "description": "Macro move: a creep-in on the neck, then a led tilt and pullback with the fall."
+    },
+    {
+      "id": "side90",
+      "label": "Side 90",
+      "lens_mm": null,
+      "held_out": true,
+      "description": "Orthographic profile of the whole arch and the full fall. No depth of field."
+    },
+    {
+      "id": "macro34",
+      "label": "Macro 3/4",
+      "lens_mm": 135,
+      "held_out": true,
+      "description": "Locked close-up on the drip tip, meniscus collar and micro dew."
+    }
+  ],
+  "stages": [
+    {
+      "id": "scene",
+      "label": "Scene",
+      "description": "Matte clay and wireframe. Topology and physics only."
+    },
+    {
+      "id": "materials",
+      "label": "Materials",
+      "description": "Charcoal studio. Shaders and optics in isolation."
+    },
+    {
+      "id": "film",
+      "label": "Film",
+      "description": "Full light, mist, bokeh, macro depth of field and AgX."
+    }
+  ],
+  "default_edit": "01_dawn_mist",
+  "edits": [
+    {
+      "id": "01_dawn_mist",
+      "label": "Dawn Mist",
+      "prompt": "Open on dawn. One emerald leaf backlit by low golden sun, mist drifting behind it, and a single drop about to let go.",
+      "description": "Golden backlight through translucent chlorophyll, soft mist and creamy bokeh.",
+      "source": "worlds/votive_dew/edits/01_dawn_mist.py",
+      "featured_lines": [
+        15,
+        36
+      ]
+    },
+    {
+      "id": "02_sunset_amber",
+      "label": "Sunset Amber",
+      "prompt": "Make it the last minute of sunset. Crimson light burning through the veins, warm haze, and shadows that fall to violet.",
+      "description": "Amber-crimson backlight, violet-indigo shadows, warm haze and burning veins.",
+      "source": "worlds/votive_dew/edits/02_sunset_amber.py",
+      "featured_lines": [
+        15,
+        61
+      ]
+    },
+    {
+      "id": "03_rainstorm",
+      "label": "Rainstorm",
+      "prompt": "Bring in a storm at blue hour. Drench the leaf until it shines like lacquer and drive rain diagonally behind it.",
+      "description": "Cold overcast light, a drenched lacquered cuticle and slanting shutter-streaked rain.",
+      "source": "worlds/votive_dew/edits/03_rainstorm.py",
+      "featured_lines": [
+        45,
+        74
+      ]
+    },
+    {
+      "id": "04_morning_frost",
+      "label": "Morning Frost",
+      "prompt": "Freeze it overnight. Hoarfrost needles along the margins and veins, arctic light, and the drop turned to ice.",
+      "description": "Arctic light, rime grown from the edge and vein masks, and a drop of clouded ice.",
+      "source": "worlds/votive_dew/edits/04_morning_frost.py",
+      "featured_lines": [
+        44,
+        70
+      ]
+    },
+    {
+      "id": "05_mechanical_brass",
+      "label": "Mechanical Brass",
+      "prompt": "Rebuild it as a watchmaker would: engraved antique brass, a copper bezel, tiny slotted screws and copper rings down the midrib, and a drop of optical glass.",
+      "description": "Engraved satin brass, copper bezel, seated rivets and rings, and dispersive glass.",
+      "source": "worlds/votive_dew/edits/05_mechanical_brass.py",
+      "featured_lines": [
+        51,
+        84
+      ]
+    }
+  ]
+}
