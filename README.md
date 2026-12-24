@@ -2,18 +2,18 @@
 
 Frontier coding models writing physically verified, cinema-grade, fully editable 3D animations, open source on Blender Cycles.
 
-**[See all three studies live →](https://scasella.github.io/code-to-worlds/)**
+**[See all four studies live →](https://scasella.github.io/code-to-worlds/)**
 
-| | Study 01 · [Votive Dew](https://scasella.github.io/code-to-worlds/) | Study 02 · [Provenance Scarf](https://scasella.github.io/code-to-worlds/#study=provenance_scarf) | Study 03 · [Celadon Shatter](https://scasella.github.io/code-to-worlds/#study=celadon_shatter) |
-|---|---|---|---|
-| **The shot** | One drop leaves one leaf | A silk scarf crosses a ridge, and a horn catches it | A brass sphere strikes a fluted celadon bowl, splitting it into 42 colliding shards |
-| **Time** | 0.24 s of physics, slowed 12.5× into 3 s | 3 s in real time | 0.60 s of physics, slowed 5× into 3 s |
-| **Physics** | Pendant drop, elastic leaf, ringing in free fall | 42 × 10 cloth with no pinned node, held by friction alone | Stress-wave fracture, then shards in contact with sphere, slate and each other |
-| **Certificate** | 71/71 checks over 720 substeps | 56/56 checks over 1,152 substeps | 89/89 checks over 1,440 substeps |
+| | Study 01 · [Votive Dew](https://scasella.github.io/code-to-worlds/) | Study 02 · [Provenance Scarf](https://scasella.github.io/code-to-worlds/#study=provenance_scarf) | Study 03 · [Celadon Shatter](https://scasella.github.io/code-to-worlds/#study=celadon_shatter) | Study 04 · [Brass Scarab](https://scasella.github.io/code-to-worlds/#study=brass_scarab) |
+|---|---|---|---|---|
+| **The shot** | One drop leaves one leaf | A silk scarf crosses a ridge, and a horn catches it | A brass sphere strikes a fluted celadon bowl, splitting it into 42 colliding shards | *Chronometer Stride:* a rhinoceros beetle walks wet slate and climbs a 6 mm step |
+| **Time** | 0.24 s of physics, slowed 12.5× into 3 s | 3 s in real time | 0.60 s of physics, slowed 5× into 3 s | 3 s in real time |
+| **Physics** | Pendant drop, elastic leaf, ringing in free fall | 42 × 10 cloth with no pinned node, held by friction alone | Stress-wave fracture, then shards in contact with sphere, slate and each other | 24-DOF rigid-body walk on 18 driven joints, with nothing pushing the body |
+| **Certificate** | 71/71 checks over 720 substeps | 56/56 checks over 1,152 substeps | 89/89 checks over 1,440 substeps | 70/70 checks over 1,440 substeps |
 
 Every pixel comes from Python and a path tracer. No diffusion model touches the picture.
 
-**To look around offline,** open `showcase/index.html` in a browser. It needs no install, no server and no network. Switch studies in the top bar, or open one directly with `?study=provenance_scarf` or `?study=celadon_shatter`.
+**To look around offline,** open `showcase/index.html` in a browser. It needs no install, no server and no network. Switch studies in the top bar, or open one directly with `?study=provenance_scarf`, `?study=celadon_shatter` or `?study=brass_scarab`.
 
 ## One solver run, three passes
 
@@ -22,6 +22,7 @@ Every pixel comes from Python and a path tracer. No diffusion model touches the 
 | **01** | ![Clay leaf and cyan wireframe drop](showcase/media/stills/01_dawn_mist_scene_38.png) | ![Shaded leaf and refractive drop in a dark studio](showcase/media/stills/01_dawn_mist_materials_38.png) | ![The same drop in dawn light, mist and bokeh](showcase/media/stills/01_dawn_mist_film_38.png) |
 | **02** | ![Clay horn and the red solver grid of the scarf](showcase/media/provenance/stills/01_alpine_dusk_scene_48.png) | ![Ikat silk, keratin and bronze in a dark studio](showcase/media/provenance/stills/01_alpine_dusk_materials_48.png) | ![The same scarf against a low sun and layered ranges](showcase/media/provenance/stills/01_alpine_dusk_film_48.png) |
 | **03** | ![Clay shards with teal seams beside a gridded sphere](showcase/media/celadon/stills/01_celadon_slate_scene_24.png) | ![Jade glaze, raw clay and brass in a dark studio](showcase/media/celadon/stills/01_celadon_slate_materials_24.png) | ![The same shards in gallery light over wet slate](showcase/media/celadon/stills/01_celadon_slate_film_24.png) |
+| **04** | ![Clay beetle on a 10 mm grid, with an orange triangle joining its three loaded feet](showcase/media/scarab/stills/01_emerald_chitin_scene_36.png) | ![Green and gold shell and bronze legs in a dark studio](showcase/media/scarab/stills/01_emerald_chitin_materials_36.png) | ![The same stride in misty sunbeams on wet slate](showcase/media/scarab/stills/01_emerald_chitin_film_36.png) |
 
 ## Five edits per world
 
@@ -43,23 +44,29 @@ Every pixel comes from Python and a path tracer. No diffusion model touches the 
 |:---:|:---:|:---:|:---:|:---:|
 | ![Celadon & Slate](showcase/media/celadon/stills/01_celadon_slate_film_24.png) | ![Bohemian Crystal](showcase/media/celadon/stills/02_bohemian_crystal_film_24.png) | ![Kintsugi Ember](showcase/media/celadon/stills/03_kintsugi_ember_film_24.png) | ![Glacial Ice](showcase/media/celadon/stills/04_glacial_ice_film_24.png) | ![Cathedral Glass](showcase/media/celadon/stills/05_cathedral_glass_film_24.png) |
 
-Each edit began as a sentence, such as *"Freeze it overnight. Hoarfrost needles along the margins and veins, arctic light, and the drop turned to ice."* It became one Python file of 36 to 85 lines, in the `edits/` folder of its world: [Votive Dew](worlds/votive_dew/edits), [Provenance Scarf](worlds/provenance_scarf/edits) or [Celadon Shatter](worlds/celadon_shatter/edits).
+**Study 04 · Brass Scarab**
 
-An edit repaints light, air and surfaces, and may add its own details such as rain, frost needles, blown sand, screws or embers. It never touches the physics, the hero topology or the camera, so any frame is the same instant in all five films of a study.
+| 01 Emerald Chitin | 02 Watchmaker Brass | 03 Obsidian Lacquer | 04 Morning Rime | 05 Porcelain Kintsugi |
+|:---:|:---:|:---:|:---:|:---:|
+| ![Emerald Chitin](showcase/media/scarab/stills/01_emerald_chitin_film_36.png) | ![Watchmaker Brass](showcase/media/scarab/stills/02_watchmaker_brass_film_36.png) | ![Obsidian Lacquer](showcase/media/scarab/stills/03_obsidian_lacquer_film_36.png) | ![Morning Rime](showcase/media/scarab/stills/04_morning_rime_film_36.png) | ![Porcelain Kintsugi](showcase/media/scarab/stills/05_porcelain_kintsugi_film_36.png) |
+
+Each edit began as a sentence, such as *"Freeze it overnight. Hoarfrost needles along the margins and veins, arctic light, and the drop turned to ice."* It became one Python file of 36 to 85 lines, in the `edits/` folder of its world: [Votive Dew](worlds/votive_dew/edits), [Provenance Scarf](worlds/provenance_scarf/edits), [Celadon Shatter](worlds/celadon_shatter/edits) or [Brass Scarab](worlds/brass_scarab/edits).
+
+An edit repaints light, air and surfaces, and may add its own details such as rain, frost needles, blown sand, screws, embers or curls of brass. It never touches the physics, the hero topology or the camera, so any frame is the same instant in all five films of a study.
 
 ## How it works
 
 1. **Direction.** You describe the shot in plain English.
 2. **Physics and geometry.** A reasoning model (Codex) writes the solver, its verifier and every mesh.
-3. **Shaders, lighting and edits.** An art-direction model (Claude) writes materials, light rigs, cameras and edits. It can drive Blender live through Blender MCP, or run it headless, which is how all three films were built.
+3. **Shaders, lighting and edits.** An art-direction model (Claude) writes materials, light rigs, cameras and edits. It can drive Blender live through Blender MCP, or run it headless, which is how all four films were built.
 4. **Render.** Blender Cycles path-traces every pass on the GPU through Metal.
 5. **Visual ratchet.** The result is also rendered from two cameras the shot was never composed for. Defects go back to step 2 or 3. Physics checks are never loosened to make a picture easier.
 
-The two models meet at a written interface, [`ARCHITECTURE_SPEC.md`](ARCHITECTURE_SPEC.md) for Study 01, with counterparts for [Study 02](worlds/provenance_scarf/ARCHITECTURE_SPEC.md) and [Study 03](worlds/celadon_shatter/ARCHITECTURE_SPEC.md), so each can work without reading the other's code.
+The two models meet at a written interface, [`ARCHITECTURE_SPEC.md`](ARCHITECTURE_SPEC.md) for Study 01, with counterparts for [Study 02](worlds/provenance_scarf/ARCHITECTURE_SPEC.md), [Study 03](worlds/celadon_shatter/ARCHITECTURE_SPEC.md) and [Study 04](worlds/brass_scarab/ARCHITECTURE_SPEC.md), so each can work without reading the other's code.
 
 ## What "physically verified" means
 
-Each study ships a solver, a verifier that audits every substep, and the certificate it wrote. The checks show that a solver satisfies its own equations. They do not compare it with a filmed drop, a wind tunnel or a laboratory fracture test, and all three models are reduced-order.
+Each study ships a solver, a verifier that audits every substep, and the certificate it wrote. The checks show that a solver satisfies its own equations. They do not compare it with a filmed drop, a wind tunnel, a laboratory fracture test or motion capture of a beetle, and all four models are reduced-order.
 
 ### Study 01 · Votive Dew, 71/71
 
@@ -109,6 +116,25 @@ The break is not scripted. To prove it, the verifier launches the same sphere at
 
 The model is 42 Voronoi shards joined by 105 cohesive bonds, which snap as a stress wave crosses the bowl. Mass and inertia are summed exactly from each shard's signed tetrahedra. A projected Gauss–Seidel solver handles Signorini contact and Coulomb friction, with the real shard meshes against sphere and slate, and nested spheres standing in for them between shards. Bond strength, friction, bounce and wave speed are chosen inputs, listed at the top of [`solver.py`](worlds/celadon_shatter/physics/solver.py). The wave runs at 7.35 m/s, far slower than a real crack, so that the break spans frames 14 to 18.
 
+### Study 04 · Brass Scarab, 70/70
+
+![Distance walked on slate and on ice, body climb over the step, load traded between two tripods, and peak joint torque](showcase/media/scarab/physics_diagnostics.png)
+
+[`verify_physics.py`](worlds/brass_scarab/physics/verify_physics.py) checks 1,440 substeps, twenty for every film frame. The full list is in [`physics_cert.json`](worlds/brass_scarab/physics/physics_cert.json).
+
+| Quantity | Worst value | Limit |
+|---|---:|---:|
+| Force and torque applied directly to the body | 0 N, 0 N·m | 0 |
+| Slip of any foot during one stance | 0.031 mm | 0.5 mm |
+| Impulse outside the friction cone, μ = 0.65 | 5.17 × 10⁻²⁶ N·s | 10⁻¹⁰ N·s |
+| Depth of any foot pad below the slate | 9.95 × 10⁻¹³ m | 5 × 10⁻⁵ m |
+
+Friction does the work. To prove it, the verifier runs the same controller on ice, μ = 0.02: the beetle ends 3.99 mm from its start instead of 121.6 mm, or 3.28% of the walk, and its feet slip 63.3 times as far.
+
+[`verify_scarab_geometry.py`](verify/verify_scarab_geometry.py) then poses the rendered meshes in Blender for all 72 frames and tests every pair of beetle parts, and every part against the slate. That is 16,632 triangle-mesh BVH tests, with 0 overlaps.
+
+The model is 19 rigid links with 24 degrees of freedom: six for the free body and 18 driven joints. Mass and inertia are summed exactly from the meshes. Each substep builds the Delassus operator that couples the loaded feet, and a projected Gauss–Seidel solver handles Signorini contact inside a round Coulomb cone. The antennae are passive springs. The gait clock, stride, friction and densities are chosen inputs, listed at the top of [`solver.py`](worlds/brass_scarab/physics/solver.py) or beside the mass model. This is not muscle physiology.
+
 ## Render it yourself
 
 You need [Blender 5.2](https://www.blender.org/download/). Cycles uses Metal on Apple silicon and falls back to the CPU elsewhere. An M4 Pro takes about 2 to 4 seconds a frame at 960 × 540 and 48 samples, and longer for Study 03's crystal and glass.
@@ -134,6 +160,11 @@ BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
   --edit 03_kintsugi_ember --stage film --camera hero --frames 24 \
   --width 1280 --height 720 --samples 64 \
   --out verify/renders/local/ember_24.png
+"$BLENDER" --background --factory-startup \
+  --python worlds/brass_scarab/build_world.py -- \
+  --edit 02_watchmaker_brass --stage film --camera hero --frames 36 \
+  --width 1280 --height 720 --samples 64 \
+  --out verify/renders/local/brass_36.png
 
 # All 72 frames, then an MP4 (needs ffmpeg and Pillow)
 "$BLENDER" --background --factory-startup \
@@ -144,12 +175,12 @@ python3 engine/ratchet_harness.py clip \
   --frames verify/renders/local/rainstorm --out verify/renders/local/rainstorm.mp4
 ```
 
-| Option | Votive Dew | Provenance Scarf | Celadon Shatter |
-|---|---|---|---|
-| `--edit` | `01_dawn_mist`, `02_sunset_amber`, `03_rainstorm`, `04_morning_frost`, `05_mechanical_brass` | `01_alpine_dusk`, `02_indigo_monsoon`, `03_saffron_sandstorm`, `04_rime_blizzard`, `05_gilded_chainmail` | `01_celadon_slate`, `02_bohemian_crystal`, `03_kintsugi_ember`, `04_glacial_ice`, `05_cathedral_glass` |
-| `--stage` | `scene`, `materials`, `film` | `scene`, `materials`, `film` | `scene`, `materials`, `film` |
-| `--camera` | `hero`, and the held-out `side90` and `macro34` | `hero`, and the held-out `top_iso` and `close_snag` | `hero`, and the held-out `slab_ortho` and `top_ortho` |
-| `--frames` | `38`, `0,38,45` or `0-71` | `48`, `12,26,48` or `0-71` | `24`, `0,17,24,56` or `0-71` |
+| Option | Votive Dew | Provenance Scarf | Celadon Shatter | Brass Scarab |
+|---|---|---|---|---|
+| `--edit` | `01_dawn_mist`, `02_sunset_amber`, `03_rainstorm`, `04_morning_frost`, `05_mechanical_brass` | `01_alpine_dusk`, `02_indigo_monsoon`, `03_saffron_sandstorm`, `04_rime_blizzard`, `05_gilded_chainmail` | `01_celadon_slate`, `02_bohemian_crystal`, `03_kintsugi_ember`, `04_glacial_ice`, `05_cathedral_glass` | `01_emerald_chitin`, `02_watchmaker_brass`, `03_obsidian_lacquer`, `04_morning_rime`, `05_porcelain_kintsugi` |
+| `--stage` | `scene`, `materials`, `film` | `scene`, `materials`, `film` | `scene`, `materials`, `film` | `scene`, `materials`, `film` |
+| `--camera` | `hero`, and the held-out `side90` and `macro34` | `hero`, and the held-out `top_iso` and `close_snag` | `hero`, and the held-out `slab_ortho` and `top_ortho` | `hero`, and the held-out `side90_gait` and `top_tripod` |
+| `--frames` | `38`, `0,38,45` or `0-71` | `48`, `12,26,48` or `0-71` | `24`, `0,17,24,56` or `0-71` | `36`, `0,12,36,64` or `0-71` |
 
 ## Check it yourself
 
@@ -160,18 +191,21 @@ pip install numpy pillow playwright
 python3 worlds/votive_dew/physics/verify_physics.py         # 71 checks
 python3 worlds/provenance_scarf/physics/verify_physics.py   # 56 checks
 python3 worlds/celadon_shatter/physics/verify_physics.py    # 89 checks
+python3 worlds/brass_scarab/physics/verify_physics.py       # 70 checks
 
 # Topology and contact, inside Blender
 "$BLENDER" --background --factory-startup --python verify/verify_votive_geometry.py
 "$BLENDER" --background --factory-startup --python verify/verify_provenance_geometry.py
 "$BLENDER" --background --factory-startup --python verify/verify_celadon_geometry.py
+"$BLENDER" --background --factory-startup --python verify/verify_scarab_geometry.py   # 16,632 overlap tests, about 20 s
 
 # Diagnostics charts
 python3 verify/generate_physics_chart.py
 python3 verify/generate_provenance_physics_chart.py         # solves the scarf twice, about 6 s
 python3 verify/generate_celadon_physics_chart.py            # solves the bowl twice, about 4 s
+python3 verify/generate_scarab_physics_chart.py             # solves the walk twice, about 6 s
 
-# All three studies of the website, in Google Chrome
+# All four studies of the website, in Google Chrome
 python3 verify/verify_showcase.py
 ```
 
@@ -180,7 +214,7 @@ The website check also decodes all 72 frames of every clip, so a black or unfini
 ## Add an edit
 
 1. Copy a file in the `edits/` folder of any world, keep the `NN_name.py` pattern, and change `LABEL`, `PROMPT`, `DESCRIPTION` and `apply(ctx)`.
-2. Refresh `world.json` with `python3 engine/edit_stack.py` for Votive Dew, `python3 worlds/provenance_scarf/edits/__init__.py` for Provenance Scarf, or `python3 worlds/celadon_shatter/edits/__init__.py` for Celadon Shatter. The new edit now works with `--edit`.
+2. Refresh `world.json` with `python3 engine/edit_stack.py` for Votive Dew, `python3 worlds/provenance_scarf/edits/__init__.py` for Provenance Scarf, `python3 worlds/celadon_shatter/edits/__init__.py` for Celadon Shatter, or `python3 worlds/brass_scarab/edits/__init__.py` for Brass Scarab. The new edit now works with `--edit`.
 3. Run `python3 verify/verify_showcase.py --sync` after changing any code the website quotes.
 
 The website lists the five edits of each study by hand, so a sixth also needs its own entry in `showcase/index.html`.
@@ -191,6 +225,7 @@ The website lists the five edits of each study by hand, so a sixth also needs it
 worlds/votive_dew/         Study 01
 worlds/provenance_scarf/   Study 02, laid out the same way
 worlds/celadon_shatter/    Study 03, laid out the same way
+worlds/brass_scarab/       Study 04, laid out the same way
   physics/       solver, verifier, trace and certificate
   geometry/      hero and background meshes
   materials/     Cycles shaders, and the scarf's woven designs
@@ -199,14 +234,19 @@ worlds/celadon_shatter/    Study 03, laid out the same way
   edits/         the five directions
   build_world.py command line renderer
   world.json     manifest generated from the source
-engine/          Cycles setup, render passes, edit registry, contact sheets
+engine/          what every world shares
+  cycles_setup.py    Cycles on Metal or CPU, and the loop that renders frames
+  shader_graph.py    short, strict building of shader and sky node trees
+  stage_runner.py    shutter, bloom and visibility for the three passes
+  edit_stack.py      registry that reads edits and writes world.json
+  ratchet_harness.py contact sheets and MP4s
 verify/          geometry checks, physics charts, website check
-showcase/        the website, with later studies in media/provenance/ and media/celadon/
+showcase/        the website, with later studies in media/provenance/, media/celadon/ and media/scarab/
 ```
 
 ## Next
 
-Phase 2 is sound: procedural spatial stems driven by the same physics trace, so the snap of the neck, the crack of the silk and the clatter of the shards land on their exact frames. It is planned and not built yet.
+Phase 2 is sound: procedural spatial stems driven by the same physics trace, so the snap of the neck, the crack of the silk, the clatter of the shards and the tick of six feet land on their exact frames. It is planned and not built yet.
 
 ## License
 

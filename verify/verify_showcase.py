@@ -1,11 +1,12 @@
-"""Drive all three studies of the showcase in headless Chrome and check that everything works.
+"""Drive all four studies of the showcase in headless Chrome and check that everything works.
 
 That includes every picture and clip being shown whole and in its own proportions on desktop,
-tablet and phone, and Study 03's hero camera never making its sphere drift backward.
+tablet and phone, and the hero cameras of Studies 03 and 04 never making their subject drift
+backward.
 
 python3 verify/verify_showcase.py                  # strict, run after the render batch
 python3 verify/verify_showcase.py --allow-pending  # tolerate media still being rendered
-python3 verify/verify_showcase.py --only 03        # only the parts named like this
+python3 verify/verify_showcase.py --only 04        # only the parts named like this
 python3 verify/verify_showcase.py --no-gpu         # leave the GPU to a render in progress
 python3 verify/verify_showcase.py --sync           # refresh the code and data in the page
 
@@ -17,11 +18,13 @@ import argparse
 import ast
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 import json
+from math import prod
 from pathlib import Path
 import re
 import sys
@@ -288,6 +291,91 @@ CELADON_EXCERPTS = {
         ("apply_stage", "One built world, three passes", None, None, {}),
     ],
 }
+EVERY = (0, 1, 2)
+SCARAB_EXCERPTS = {
+    "physics/solver.py": [
+        ("terrain_height", "A 6 mm rise over 12 mm of slate", None, None, {1: WHOLE}),
+        ("_schedule", "Two tripods take turns, a quarter second each", None, None, {phase: WHOLE for phase in EVERY}),
+        (
+            "drive",
+            "The pace the gait asks for: set off, hold, brake",
+            None,
+            None,
+            {0: [("u = t", "return (PITCH")], 2: [("u = t", ")")]},
+        ),
+        (
+            "torques",
+            "Tilt with the ground, swing three feet, share the load",
+            "heights = HEIGHT",
+            "return np.clip(effort",
+            {
+                phase: [("path = self.takeoff", "path[:, 0] +="), ("path[:, 2] += 0.0102", "target[swing]")]
+                for phase in (0, 2)
+            }
+            | {1: [("heights = HEIGHT", "desired = "), ("path = self.takeoff", "target[swing]")]},
+        ),
+        ("_contacts", "Where each pad meets the slate", None, None, {1: [("if np.any", "n = terrain_normal(x - PAD")]}),
+        (
+            "_contact_solve",
+            "The Delassus operator: a push on one foot, felt at them all",
+            None,
+            None,
+            {phase: [("J = local", "vfree +=")] for phase in EVERY},
+        ),
+        (
+            "_pgs",
+            "One-way contact inside a round Coulomb cone",
+            None,
+            None,
+            {phase: [("speed = G[sl]", "trial[:] = n")] for phase in EVERY},
+        ),
+        (
+            "_simulate",
+            "Eighteen joints are driven. The first six entries, the body, stay zero",
+            "point, gap, basis",
+            "state = _drift",
+            {phase: [("act = np.zeros", "after, kicks")] for phase in EVERY},
+        ),
+        ("_Tree", "One mass matrix for 19 linked bodies", "# CRBA.", "self.M = M", {}),
+        ("_cantilever", "Antennae that ride along as damped springs", None, None, {}),
+    ],
+    "geometry/scarab.py": [
+        ("_elytra", "Paired wing cases with carved ribs", None, None, {}),
+        ("_horn", "A keeled horn that forks at the tip", None, None, {}),
+        ("_tibia", "Toothed shin, claws and foot pad", None, None, {}),
+        ("_carapace", "One skin, joined before it is meshed", None, None, {}),
+        ("build_scarab_rig_si", "Each pad is the solver's own contact sphere", "# Project the exposed", "verts[mask] =", {}),
+        ("update_scarab", "The trace moves 21 rigid parts", None, None, {phase: WHOLE for phase in EVERY}),
+    ],
+    "materials/shaders.py": [
+        ("_ribs", "Paint that follows the ribs the sculpt carved", None, None, {}),
+        ("chitin_material", "Emerald from a film of wax, not from paint", "cloud = g.noise", "shell = g.add(", {}),
+        ("slate_material", "Water lies in the hollows and drains off the rise", "# Water lies", '"Coat Normal"', {}),
+        ("brass_material", "Brushed, aged and engine-turned, for edit 02", "brush = g.noise", "tone = g.mix(g.span(seam", {}),
+        ("lacquer_material", "Gold dust that thins away from each joint, for edit 03", "# The sprinkled", "sprinkle = ", {}),
+        ("_hoar", "Frost takes the edges first, for edit 04", None, None, {}),
+        ("porcelain_material", "Cobalt lines and gold-mended breaks, for edit 05", "# One brush line", "mended = g.times", {}),
+    ],
+    "camera/rig.py": [
+        ("hero_truck", "One dolly move, always slower than the beetle", None, None, {phase: WHOLE for phase in EVERY}),
+        ("_ease", "Gentle at both ends of the move", None, None, {0: WHOLE, 2: WHOLE}),
+        (
+            "camera_poses",
+            "Focus rides on the certified body",
+            None,
+            None,
+            {phase: [("eyes[:, 0] += hero_truck", "return eyes, (eyes")] for phase in EVERY},
+        ),
+        ("project", "The lens as plain arithmetic, so framing can be tested", None, None, {}),
+    ],
+    "stages.py": [
+        ("_show_loads", "Certified foot loads, handed to the Scene pass", None, None, {phase: WHOLE for phase in EVERY}),
+        ("_footing", "A disc under each loaded foot, a triangle between them", None, None, {phase: WHOLE for phase in EVERY}),
+        ("_gauge", "Amber climbs each shin with its load", None, None, {phase: WHOLE for phase in EVERY}),
+        ("_brackets", "Gold lines where the 6 mm rise starts and ends", None, None, {}),
+        ("apply_stage", "One built world, three passes", None, None, {}),
+    ],
+}
 
 
 def _find(lines, text, start, stop):
@@ -393,6 +481,19 @@ def celadon_trace(world, frames, cert):
     }
 
 
+LOADED_N = 0.02  # the certificate's own threshold for a foot that bears load
+
+
+def scarab_trace(world, frames, cert):
+    """Phase starts and the three gauges of Study 04."""
+    x0, z0 = frames[0]["com_m"][0], frames[0]["body_com_m"][2]
+    return [next(f["frame"] for f in frames if f["phase"] == name) for name in cert["checks"]["phases"]["value"]], {
+        "travel": [round(1000 * (f["com_m"][0] - x0), 1) + 0.0 for f in frames],
+        "climb": [round(1000 * (f["body_com_m"][2] - z0), 2) + 0.0 for f in frames],
+        "feet": [sum(foot["normal_n"] > LOADED_N for foot in f["feet"]) for f in frames],
+    }
+
+
 @dataclass(frozen=True)
 class Study:
     """What the page says about one world, and where the evidence for it lives."""
@@ -414,6 +515,8 @@ class Study:
     foreign: tuple  # words that may only appear while another study is showing
     presets: tuple = ()  # frames the command builder offers besides the pins
     counted: bool = True  # whether the edit ledger quotes counts to hold against the code
+    film_code: str = "lighting/rig.py"  # the file that opens with the film pass
+    offline: tuple = (2,)  # which edits to open from disk, without a server
 
     @property
     def world(self):
@@ -513,7 +616,73 @@ def celadon_claims(study, value, facts):
     }
 
 
+def scarab_overlap_tests():
+    """How many mesh pairs the Blender audit tests. It fails unless it ran them all and none overlap."""
+    source = (ROOT / "verify" / "verify_scarab_geometry.py").read_text()
+    groups = re.search(r"assert tests\.tolist\(\) == \[([^\]]+)\]", source)[1]
+    if "assert not overlaps.any()" not in source:
+        raise ValueError("verify_scarab_geometry.py no longer insists on zero overlaps")
+    return sum(prod(map(int, group.split("*"))) for group in groups.split(","))
+
+
+def scarab_claims(study, value, facts):
+    trace, ice = json.loads((study.world / "physics" / "physics_trace.json").read_text()), study.cert["ablation"]
+    feet = {f["leg"]: f for f in trace["frames"][study.still]["feet"]}
+    root, slip = f"{value('max_root_force_n'):.1f} N", f"{1000 * value('max_stance_slip_m'):.3f} mm"
+    share, tests = f"{100 * value('ice_travel_ratio'):.2f}%", f"{scarab_overlap_tests():,}"
+    steps, count = f"{facts['total_substeps']:,}", len(study.cert["checks"])
+    mu, slick = f"μ = {facts['mu']:g}", f"μ = {ice['mu']:g}"
+    walked, slid = f"{1000 * facts['travel_m']:.1f} mm", f"{1000 * ice['travel_m']:.2f} mm"
+    lifted = {f"{1000 * feet[leg]['clearance_m']:.1f} mm" for leg in ("ML", "FR", "RR")}
+    if value("max_root_torque_nm") or len(lifted) != 1:
+        raise ValueError("Study 04 prose needs a zero root torque and three feet at one height in the still")
+    return [root, slip, share], {
+        ".facts": [
+            f"{count}/{count} checks",
+            f"{facts['dof']} DOF · {facts['n_links']} links",
+            f"{root} root wrench",
+            f"{slip} max slip",
+            f"0 / {tests} BVH overlaps",
+            f"{share} ice ablation",
+        ],
+        ".proof": [steps, walked, slick],
+        ".scope": [
+            f"{facts['n_links']} rigid links",
+            f"{facts['dof']} degrees of freedom",
+            f"{facts['dof'] - 6} driven joints",
+            steps,
+            f"{mu}.",
+            f"{root} and 0.0 N·m",
+            slick,
+            slid,
+            f"{ice['slip_ratio']:.1f} times",
+            f"{tests} pair tests",
+            f"all {facts['n_frames']} frames",
+        ],
+        ".chart figcaption": [
+            walked,
+            f"{1000 * facts['body_climb_m']:.2f} mm",
+            f"{1000 * ice['peak_advance_m']:.1f} mm",
+            slid,
+            f"{value('alternating_landed_tripods')} times",
+            f"{facts['mass_kg'] * facts['g']:.3f} N",
+            f"{1000 * value('max_joint_torque_nm'):.2f} mN·m",
+            f"{1000 * trace['params']['tau_max']:g} allowed",
+            power(value("max_eom_residual")),
+        ],
+        ".three": [
+            *lifted,
+            steps,
+            power(-value("min_foot_clearance_m")) + " m",
+            f"{feet['MR']['normal_n']:.2f} N",
+            f"{feet['FL']['normal_n']:.2f} N",
+            f"{feet['RL']['normal_n']:.2f} N",
+        ],
+    }
+
+
 NEW_TO_03 = ("celadon", "shard", "bowl", "voronoi", "ceramic", "89/89")
+NEW_TO_04 = ("scarab", "beetle", "chitin", "tripod", "bvh", "70/70")
 VOTIVE = Study(
     id="votive_dew",
     number="01",
@@ -534,7 +703,7 @@ VOTIVE = Study(
     excerpts=VOTIVE_EXCERPTS,
     trace=votive_trace,
     claims=votive_claims,
-    foreign=("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance", *NEW_TO_03),
+    foreign=("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance", *NEW_TO_03, *NEW_TO_04),
     counted=False,
 )
 SCARF = Study(
@@ -560,6 +729,7 @@ SCARF = Study(
     foreign=(
         *("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro", "millisecond", "ms physical"),
         *NEW_TO_03,
+        *NEW_TO_04,
     ),
 )
 CELADON = Study(
@@ -585,10 +755,41 @@ CELADON = Study(
     foreign=(
         *("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro"),
         *("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance"),
+        *NEW_TO_04,
     ),
     presets=(0,),
 )
-STUDIES = {study.id: study for study in (VOTIVE, SCARF, CELADON)}
+SCARAB = Study(
+    id="brass_scarab",
+    number="04",
+    title="Brass Scarab",
+    folder="scarab/",
+    shots="scarab_",
+    passes=("scarab_scene.mp4", "scarab_materials.mp4", "scarab_film.mp4"),
+    edit_clips=(
+        "edit_02_watchmaker_brass.mp4",
+        "edit_03_obsidian_lacquer.mp4",
+        "edit_04_morning_rime.mp4",
+        "edit_05_porcelain_kintsugi.mp4",
+    ),
+    still=36,
+    pins={12: "Lower Stride", 36: "Step Ascent", 64: "Upper Stride"},
+    clock=lambda frame: "1.0× real-time",
+    camera="side90_gait",
+    excerpts=SCARAB_EXCERPTS,
+    trace=scarab_trace,
+    claims=scarab_claims,
+    foreign=(  # but not "horn", because this one has a horn of its own
+        *("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro", "millisecond", "ms physical"),
+        *("scarf", "cloth", "silk", "yarn", "56/56", "capstan", "provenance"),
+        *NEW_TO_03,
+    ),
+    presets=(0,),
+    film_code="camera/rig.py",
+    offline=(1, 3),
+)
+STUDIES = {study.id: study for study in (VOTIVE, SCARF, CELADON, SCARAB)}
+OTHERS = (SCARF, CELADON, SCARAB)  # all but the one a clean address opens
 SHEETS = ("heldout_sheet.png", "ratchet_before_after.png", "physics_diagnostics.png")
 MEDIA = [s.folder + name for s in STUDIES.values() for name in (*s.passes, *s.edit_clips, *SHEETS)]
 
@@ -599,7 +800,9 @@ def owner(name):
 
 
 def shown_value(value):
-    """One cell of the certificate table. Study 03 also certifies the order of its phases."""
+    """One cell of the certificate table. Studies 03 and 04 also certify the order of their phases."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
     return f"{len(value)} in order" if isinstance(value, list) else f"{value:.4g}"
 
 
@@ -612,8 +815,9 @@ def study_data(study):
         source = (ROOT / edit["source"]).read_text()
         painted = re.findall(r'ctx\.paint(?:\(\s*"(\w+)"|_(vessel)\()', source)
         roles = dict.fromkeys(role or vessel for role, vessel in painted)
-        # An indoor edit may have no sun. Its strongest lamp is then the rim strip.
-        sun = re.search(r"sun_color=(\([^)]*\))", source) or re.search(r"rim_color=(\([^)]*\))", source)
+        # Study 04 calls its sun the key. An indoor edit may have neither, and its strongest lamp is the rim strip.
+        lamps = (re.search(rf"\b{lamp}_color=(\([^)]*\))", source) for lamp in ("sun", "key", "rim"))
+        sun = next(filter(None, lamps))
         edits.append(
             {
                 "id": edit["id"],
@@ -807,7 +1011,7 @@ def check_no_leftovers(page, report, study):
 def check_stage(page, report, study, have):
     deck, source = f"{scope(study)} .stage-deck", f"{scope(study)} .source"
     state = lambda key: page.get_attribute(deck, f"data-{key}")
-    tabs = {"scene": "physics/solver.py", "materials": "materials/shaders.py", "film": "lighting/rig.py"}
+    tabs = {"scene": "physics/solver.py", "materials": "materials/shaders.py", "film": study.film_code}
     data, clips = page_data()[study.id], study.clips
     page.locator(deck).scroll_into_view_if_needed()
 
@@ -924,8 +1128,11 @@ def check_edits(page, report, study, have):
         painted = page.inner_text(f"{note} [data-note=paints]")
         report.check(f"{edit['id']} names everything it repaints", "undefined" not in painted, painted)
         if study.counted:
-            # Counts are typed into the page. A total may be spread over the rime sites.
-            code = path.read_text()
+            # Counts are typed into the page. A total may be spread over the rime sites, or be
+            # the default of a helper that the edit calls from its kit.
+            code, kit = path.read_text(), path.with_name("kit.py")
+            for helper in re.findall(r"\bkit\.(\w+)\(", code) if kit.is_file() else ():
+                code += re.search(rf"def {helper}\([^)]*", kit.read_text())[0]
             known = {int(n) for n in re.findall(r"\b\d+\b", code)}
             known.add(sum(map(int, re.findall(r'"\w+": \((\d+),', code))))
             adds = page.inner_text(f"{note} [data-note=adds]")
@@ -998,16 +1205,24 @@ def turned(points, quaternion):
     return points + 2 * w * once + 2 * np.cross(axis, once)
 
 
-def check_camera(report):
+@contextmanager
+def worlds_importable():
+    """Import from worlds/ and leave no bytecode behind in it."""
+    kept, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    sys.path.insert(0, str(ROOT))
+    try:
+        yield
+    finally:
+        sys.path.remove(str(ROOT))
+        sys.dont_write_bytecode = kept
+
+
+def check_celadon_camera(report):
     """Study 03's hero camera, held to the certified trace. The sphere only ever rolls forward, so it
     must never slip back on screen, and the frame must hold it and all 42 shards from start to end."""
-    kept, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # leave nothing behind in worlds/
-    sys.path.insert(0, str(ROOT))
-    from worlds.celadon_shatter.camera.rig import project
-    from worlds.celadon_shatter.physics import SCENE_SCALE, build_bowl_shards_si
-
-    sys.path.remove(str(ROOT))
-    sys.dont_write_bytecode = kept
+    with worlds_importable():
+        from worlds.celadon_shatter.camera.rig import project
+        from worlds.celadon_shatter.physics import SCENE_SCALE, build_bowl_shards_si
     trace = json.loads((CELADON.world / "physics" / "physics_trace.json").read_text())
     shards, frames = build_bowl_shards_si().shards, trace["frames"]
     up = 1 - (2 * np.arange(400) + 1) / 400  # a spiral of points over the unit sphere
@@ -1027,6 +1242,31 @@ def check_camera(report):
     inside = len(shards) == 42 and low.min() >= 0.03 and high.max() <= 0.97
     held = f"across {low[0]:.3f} to {high[0]:.3f}, up {low[1]:.3f} to {high[1]:.3f}"
     report.check("Study 03 sphere and 42 shards stay in frame", inside, held)
+
+
+def check_scarab_camera(report):
+    """Study 04's hero camera, held to the certified trace. The beetle never walks backward, so its body
+    must gain on the frame at every step, even at rest. The frame must hold every vertex of all 21 parts."""
+    with worlds_importable():
+        from worlds.brass_scarab.camera.rig import project
+        from worlds.brass_scarab.physics import SCENE_SCALE, build_scarab_rig_si
+
+    frames = json.loads((SCARAB.world / "physics" / "physics_trace.json").read_text())["frames"]
+    parts, across, corners = build_scarab_rig_si(), [], []
+    for f in frames:
+        poses = f["links"] + f["antennae"]
+        across.append(project("hero", f["frame"], [np.array(poses[0]["pos_m"]) * SCENE_SCALE])[0, 0])
+        posed = [turned(part.vertices, at["quat_wxyz"]) + at["pos_m"] for part, at in zip(parts, poses, strict=True)]
+        seen = project("hero", f["frame"], np.vstack(posed) * SCENE_SCALE)
+        corners.append((*seen.min(0), *seen.max(0)))
+    steps, corners = np.diff(across), np.array(corners)
+    ends = (f"{across[0]:.3f}", f"{across[-1]:.3f}")
+    forward = len(steps) == 71 and steps.min() > 0.001 and ends == ("0.329", "0.672")
+    path = f"{ends[0]} to {ends[1]}, {(steps < 0).sum()} reversals, smallest step {steps.min():+.5f} at frame {steps.argmin()}"
+    report.check("Study 04 body never drifts back on screen", forward, path)
+    low, high = corners[:, :2].min(0), corners[:, 2:].max(0)
+    held = f"across {low[0]:.3f} to {high[0]:.3f}, up {low[1]:.3f} to {high[1]:.3f}"
+    report.check("Study 04 all 21 beetle parts stay in frame", len(parts) == 21 and low.min() >= 0.03 and high.max() <= 0.97, held)
 
 
 def check_lightbox(page, report, study, pending):
@@ -1066,7 +1306,7 @@ def check_headlines(page, report, study):
     report.check("certificate cards match physics_cert.json", shown == cards, shown)
     report.check("badge matches physics_cert.json", page.inner_text(".badge b:visible") == f"{tally} Physics Verified")
     for selector, wanted in prose.items():
-        text = page.locator(f"{scope(study)} {selector}, {scope(study)}{selector}").first.text_content()
+        text = page.locator(f"{scope(study)} {selector}, {scope(study)}{selector}").first.text_content().replace("\xa0", " ")
         absent = [w for w in wanted if w not in text]
         report.check(f"{selector} numbers match the solver", not absent, absent or wanted)
     count = tally.split("/")[1]
@@ -1301,7 +1541,7 @@ def part_switch(open_page, report, have, pending):
         const src = [...document.querySelectorAll('video')].filter(v => v.hasAttribute('src'));
         return { loaded: src.map(v => v.closest('[data-for]').dataset.for), top: document.querySelector('#physics').getBoundingClientRect().top };
     }"""
-    for study in (SCARF, CELADON):
+    for study in OTHERS:
         scroll_to(page, "#physics")
         before = page.evaluate(state)["top"]
         go(study)
@@ -1328,7 +1568,7 @@ def part_switch(open_page, report, have, pending):
     page.click(f"{first}.stage-deck .compare")
     page.click(f"{first}.edit-deck [data-show='05_mechanical_brass']")
     page.click(f"{first}.note .whole")
-    for study in (SCARF, CELADON):
+    for study in OTHERS:
         go(study)
         if study.clips["film"] in have:
             page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
@@ -1345,7 +1585,7 @@ def part_switch(open_page, report, have, pending):
     report.check("decks return to their opening state", reset == ["scene", "false", "physics/solver.py", "01_dawn_mist", "false", True], reset)
 
     for _ in range(6):  # faster than any clip can load
-        for study in (SCARF, CELADON, VOTIVE):
+        for study in (*OTHERS, VOTIVE):
             page.click(f".studies [data-open='{study.id}']")
     page.wait_for_timeout(800)
     page.locator(f"{first}.stage-deck").scroll_into_view_if_needed()
@@ -1356,64 +1596,86 @@ def part_switch(open_page, report, have, pending):
     check_no_leftovers(page, report, VOTIVE)
 
     showing = lambda: page.evaluate("document.documentElement.dataset.study")
-    for study in (SCARF, CELADON):
+    for study in OTHERS:
         page.evaluate("id => { location.hash = 'study=' + id; }", study.id)
         page.wait_for_timeout(300)
         report.check(f"a #study={study.id} link switches in place", showing() == study.id)
     # The link at the foot of each study leads on to the next, and from the last to the first.
-    for study in (VOTIVE, SCARF, CELADON):
+    for study in STUDIES.values():
         page.click(".onward:visible")
         page.wait_for_timeout(300)
         landed = page.evaluate("[scrollY, document.documentElement.dataset.study]")
         report.check(f"next study opens {study.title} at its top", landed == [0, study.id], landed)
-    for study in (VOTIVE, SCARF, CELADON):
-        page.focus(f".studies [data-open='{study.id}']")
+    page.focus(".mark")
+    for study in STUDIES.values():  # Tab walks along the study links, and Enter opens the one it is on
+        page.keyboard.press("Tab")
         page.keyboard.press("Enter")
         page.wait_for_timeout(300)
         report.check(f"keyboard opens {study.title}", showing() == study.id)
 
-    crowded, short, clipped = [], [], []
-    widths = (1920, 1501, 1500, 1440, 1366, 1321, 1320, 1280, 1100, 1024, 1001, 1000, 820, 741, 740, 600, 481, 480, 390, 360, 320)
-    for width in widths:
-        page.set_viewport_size({"width": width, "height": 800})
-        links = page.eval_on_selector_all(
-            ".studies a", "all => all.map(a => [a.offsetHeight, a.scrollWidth - a.clientWidth, a.getBoundingClientRect().right - innerWidth])"
-        )
-        short += [width] * any(height < 40 for height, _, _ in links)
-        clipped += [width] * any(cut > 0 or past > 0 for _, cut, past in links)
-        clash = page.evaluate(
-            """() => {
-                const boxes = [...document.querySelector('.bar .wrap').children].filter(n => n.checkVisibility()).map(n => n.getBoundingClientRect());
-                const bar = document.querySelector('.bar').getBoundingClientRect();
-                return boxes.some((a, i) => a.right > innerWidth || a.top < bar.top || a.bottom > bar.bottom || boxes.slice(i + 1).some(b => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
-            }"""
-        )
-        if clash or overflow(page):
-            crowded.append(width)
-    report.check("top bar fits from 1920 down to 320 px", not crowded, crowded or f"{len(widths)} widths")
-    report.check("study links are at least 40 px tall at every width", not short, short or f"{len(widths)} widths")
-    report.check("study names are never cut off", not clipped, clipped or f"{len(widths)} widths")
+
+# Either side of every width where the bar changes shape, and the common screens between them.
+WIDTHS = (
+    *(1920, 1680, 1600, 1536, 1535, 1500, 1440, 1439, 1366, 1280, 1100, 1041, 1040, 1024, 961, 960),
+    *(820, 768, 740, 641, 640, 601, 600, 540, 481, 480, 461, 460, 430, 390, 375, 360, 359, 320),
+)
+BAR = """() => {
+    const boxes = [...document.querySelector('.bar .wrap').children].filter(n => n.checkVisibility()).map(n => n.getBoundingClientRect());
+    const bar = document.querySelector('.bar').getBoundingClientRect(), names = [...document.querySelectorAll('.studies a')];
+    return {
+        clash: boxes.some((a, i) => a.right > innerWidth || a.top < bar.top || a.bottom > bar.bottom || boxes.slice(i + 1).some(b => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)),
+        short: names.some(a => a.offsetHeight < 40),
+        cut: names.length !== 4 || names.some(a => {
+            const link = a.getBoundingClientRect(), text = document.createRange();
+            text.selectNodeContents(a);
+            const said = text.getBoundingClientRect();
+            return a.scrollWidth > a.clientWidth || a.scrollHeight > a.clientHeight || link.right > innerWidth
+                || said.left < link.left || said.right > link.right || said.top < link.top || said.bottom > link.bottom;
+        }),
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        crowd: [...document.querySelectorAll('.rail b')].some(b => b.checkVisibility() && b.scrollWidth > b.clientWidth),
+    };
+}"""
+
+
+def part_widths(open_page, report, have, pending):
+    """The top bar, the edit names and the page edge, for every study at every width."""
+    page = open_page("showcase/index.html")
+    found = {"clash": [], "short": [], "cut": [], "over": [], "crowd": []}
+    for study in STUDIES.values():
+        page.click(f".studies [data-open='{study.id}']")
+        for width in WIDTHS:
+            page.set_viewport_size({"width": width, "height": 800})
+            for fault, seen in page.evaluate(BAR).items():
+                found[fault] += [f"{study.number} at {width}"] * bool(seen)
+    tried = f"{len(WIDTHS)} widths, {len(STUDIES)} studies"
+    report.check("top bar fits from 1920 down to 320 px", not found["clash"], found["clash"] or tried)
+    report.check("study links are at least 40 px tall at every width", not found["short"], found["short"] or tried)
+    report.check("study names are never cut off", not found["cut"], found["cut"] or tried)
+    report.check("no horizontal overflow at any width", not found["over"], found["over"] or tried)
+    report.check("no edit name runs into the next one", not found["crowd"], found["crowd"] or tried)
 
 
 def part_disk(open_page, report, have, pending):
     """Opened straight from the folder, as a visitor who cloned the repository would."""
     page = open_page(None)
-    for study in (VOTIVE, SCARF, CELADON, VOTIVE):
+    for study in (*STUDIES.values(), VOTIVE):
         page.click(f".studies [data-open='{study.id}']")
         page.wait_for_timeout(300)
         page.reload()
         shown = page.evaluate("document.documentElement.dataset.study")
         report.check(f"{study.title} opens and survives a reload without a server", shown == study.id, page.url.split("/showcase/")[1])
-        deck, edit = f"{scope(study)} .edit-deck", page_data()[study.id]["edits"][2]["id"]
+        deck = f"{scope(study)} .edit-deck"
         page.fill(f"{deck} input[type=range]", str(study.still))
-        page.click(f"{deck} [data-show='{edit}']")
-        page.wait_for_selector(f"{deck} .layer.on[data-clip='{edit}']")
-        report.check(f"{edit} opens without a server", page.get_attribute(f"{scope(study)} .note", "data-edit") == edit)
-        if study.clips[edit] in have:
-            report.check(f"{edit} loads and seeks without a server", clip_rests_at(page, deck, study.still))
+        for edit in (page_data()[study.id]["edits"][n]["id"] for n in study.offline):
+            page.click(f"{deck} [data-show='{edit}']")
+            page.wait_for_selector(f"{deck} .layer.on[data-clip='{edit}']")
+            report.check(f"{edit} opens without a server", page.get_attribute(f"{scope(study)} .note", "data-edit") == edit)
+            if study.clips[edit] in have:
+                report.check(f"{edit} loads and seeks without a server", clip_rests_at(page, deck, study.still))
 
 
-PARTS = {"switch": part_switch, "disk": part_disk}
+PARTS = {"switch": part_switch, "widths": part_widths, "disk": part_disk}
 for _study in STUDIES.values():
     _number = _study.number
     PARTS |= {
@@ -1464,7 +1726,8 @@ def run(root, allow_pending, only, flags=()):
     for study in STUDIES.values():
         same = embedded.get(study.id) == page_data()[study.id]
         data.check(f"page quotes {study.title} exactly", same, "else run --sync")
-    check_camera(data)
+    check_celadon_camera(data)
+    check_scarab_camera(data)
 
     parts = [name for name in PARTS if only in name]
     server = Server(("127.0.0.1", 0), partial(RangeHandler, directory=str(root)))
@@ -1491,7 +1754,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sync", action="store_true", help="rewrite the data block in index.html and stop")
     parser.add_argument("--allow-pending", action="store_true", help="exit 0 even if some media is not rendered yet")
-    parser.add_argument("--only", default="", help="run only the parts whose name contains this, such as '03' or 'mobile'")
+    parser.add_argument("--only", default="", help="run only the parts whose name contains this, such as '04' or 'mobile'")
     parser.add_argument("--no-gpu", action="store_true", help="draw on the CPU, so a render in progress keeps the GPU")
     parser.add_argument("--root", type=Path, default=ROOT, help="site root to serve, for testing a copy")
     args = parser.parse_args()
