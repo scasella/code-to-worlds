@@ -1,5 +1,8 @@
 """Drive all three studies of the showcase in headless Chrome and check that everything works.
 
+That includes every picture and clip being shown whole and in its own proportions on desktop,
+tablet and phone, and Study 03's hero camera never making its sphere drift backward.
+
 python3 verify/verify_showcase.py                  # strict, run after the render batch
 python3 verify/verify_showcase.py --allow-pending  # tolerate media still being rendered
 python3 verify/verify_showcase.py --only 03        # only the parts named like this
@@ -895,6 +898,8 @@ def check_wipe(page, report, study):
     report.check("no pass looks selected during a wipe", page.locator(f"{deck} .seg [aria-pressed=true]").count() == 0)
     page.mouse.click(box["x"] + box["width"] * start, y)
     shoot(page, study, "desktop_wipe", deck)
+    seen = page.evaluate(WHOLE_MEDIA, wipe)
+    report.check("wipe shows both stills whole and undistorted", not seen["wrong"] and seen["img"] == 2, seen["wrong"][:4] or "")
     page.click(f"{deck} [data-show='scene']")
     report.check("choosing a pass closes the wipe", page.locator(f"{wipe}:visible").count() == 0)
 
@@ -933,8 +938,99 @@ def check_edits(page, report, study, have):
     page.click(f"{note} .whole")
 
 
+# Every picture and clip on show must be whole and in proportion. A box can have the right shape
+# and still lose its edges to a parent, a transform or a mask, so those are looked at too.
+WHOLE_MEDIA = """within => {
+    const wrong = [], seen = { img: 0, video: 0 };
+    for (const node of document.querySelectorAll(`${within} img, ${within} video`)) {
+        const kind = node.localName, box = node.getBoundingClientRect();
+        const wide = kind === 'img' ? node.naturalWidth : node.videoWidth, high = kind === 'img' ? node.naturalHeight : node.videoHeight;
+        const name = (node.currentSrc || node.src).split('/').pop();
+        if (!node.checkVisibility() || !box.width) continue;
+        const style = getComputedStyle(node), say = text => wrong.push(`${name}: ${text}`);
+        if (style.objectFit === 'cover' || style.objectFit === 'none') say(`object-fit ${style.objectFit}`);
+        if (!wide) continue;  // nothing loaded to measure
+        seen[kind]++;
+        const off = box.width / box.height / (wide / high) - 1;
+        if (Math.abs(off) > .015) say(`${(100 * off).toFixed(1)}% off its own shape`);
+        if (box.left < -1 || box.right > innerWidth + 1) say('runs off the side of the page');
+        for (let at = node; at !== document.body; at = at.parentElement) {
+            const look = getComputedStyle(at), edge = at.getBoundingClientRect();
+            const wipe = at === node && at.matches('.wipe .over');  // the curtain is meant to cut
+            if (look.transform !== 'none' || look.maskImage !== 'none' || (look.clipPath !== 'none' && !wipe)) say(`moved or masked by <${at.localName} class="${at.className}">`);
+            const over = Math.max(edge.left - box.left, box.right - edge.right, edge.top - box.top, box.bottom - edge.bottom);
+            if (at !== node && look.overflow !== 'visible' && over > 1) say(`loses ${over.toFixed(0)} px to ${at.className || at.localName}`);
+        }
+    }
+    return { wrong: [...new Set(wrong)], ...seen };
+}"""
+
+
+def check_whole(page, report, study, view, have):
+    """No crop, no stretch, for everything this study shows at this size. Scroll through first."""
+    size = "{width} x {height}".format(**page.viewport_size)
+    clips = sum(clip in have for clip in study.clips.values()) + 2 * (study.clips["film"] in have)  # and twice in the hero
+    ready = "([s, n]) => [...document.querySelectorAll(s + ' video')].filter(v => v.videoWidth).length >= n"
+    arrived = becomes_true(page, ready, [scope(study), clips])
+    found = page.evaluate(WHOLE_MEDIA, "body")
+    counted = f"{found['img']} images, {found['video']} clips"
+    whole = not found["wrong"] and arrived and found["img"] > 12 and found["video"] >= clips
+    report.check(f"{view} is whole and undistorted at {size}", whole, found["wrong"][:4] or counted)
+
+
+def check_hero_clear(page, report, study):
+    """The words and the pause button sit beside the hero film, never on it."""
+    touching = page.evaluate(
+        """scope => {
+            const film = document.querySelector(scope + '.hero-film').getBoundingClientRect();
+            const near = [...document.querySelectorAll('.hero-copy h1, .hero-copy p, .hero-pause, .facts, .bar')].filter(n => n.checkVisibility());
+            return near.filter(n => { const b = n.getBoundingClientRect(); return b.top < film.bottom - 1 && b.bottom > film.top + 1 && b.left < film.right && b.right > film.left; }).map(n => n.className || n.localName);
+        }""",
+        scope(study),
+    )
+    report.check("nothing covers the hero film", not touching, touching or "{width} x {height}".format(**page.viewport_size))
+
+
+def turned(points, quaternion):
+    """Points rotated by a unit quaternion, scalar part first."""
+    w, axis = quaternion[0], np.asarray(quaternion[1:])
+    once = np.cross(axis, points)
+    return points + 2 * w * once + 2 * np.cross(axis, once)
+
+
+def check_camera(report):
+    """Study 03's hero camera, held to the certified trace. The sphere only ever rolls forward, so it
+    must never slip back on screen, and the frame must hold it and all 42 shards from start to end."""
+    kept, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # leave nothing behind in worlds/
+    sys.path.insert(0, str(ROOT))
+    from worlds.celadon_shatter.camera.rig import project
+    from worlds.celadon_shatter.physics import SCENE_SCALE, build_bowl_shards_si
+
+    sys.path.remove(str(ROOT))
+    sys.dont_write_bytecode = kept
+    trace = json.loads((CELADON.world / "physics" / "physics_trace.json").read_text())
+    shards, frames = build_bowl_shards_si().shards, trace["frames"]
+    up = 1 - (2 * np.arange(400) + 1) / 400  # a spiral of points over the unit sphere
+    around, out = np.arange(400) * np.pi * (3 - 5**0.5), np.sqrt(1 - up**2)
+    ball = trace["params"]["sphere_radius_m"] * np.column_stack((out * np.cos(around), out * np.sin(around), up))
+    across, corners = [], []
+    for f in frames:
+        centre = np.array(f["sphere"]["pos_m"])
+        bodies = [turned(s.vertices - s.com, at["quat_wxyz"]) + at["pos_m"] for s, at in zip(shards, f["shards"], strict=True)]
+        across.append(project("hero", f["frame"], [centre * SCENE_SCALE])[0, 0])
+        seen = project("hero", f["frame"], np.vstack((ball + centre, *bodies)) * SCENE_SCALE)
+        corners.append((*seen.min(0), *seen.max(0)))
+    steps, corners = np.diff(across), np.array(corners)
+    slowest = f"{across[0]:.3f} to {across[-1]:.3f}, smallest step {steps.min():+.5f} at frame {steps.argmin()}"
+    report.check("Study 03 sphere never drifts back on screen", len(steps) == 71 and steps.min() >= -1e-6, slowest)
+    low, high = corners[:, :2].min(0), corners[:, 2:].max(0)
+    inside = len(shards) == 42 and low.min() >= 0.03 and high.max() <= 0.97
+    held = f"across {low[0]:.3f} to {high[0]:.3f}, up {low[1]:.3f} to {high[1]:.3f}"
+    report.check("Study 03 sphere and 42 shards stay in frame", inside, held)
+
+
 def check_lightbox(page, report, study, pending):
-    opened = 0
+    opened, wrong = 0, []
     buttons = page.locator(f"{scope(study)} .zoom")
     for button in buttons.all():
         name = button.locator("img").get_attribute("src").removeprefix("media/")
@@ -945,12 +1041,14 @@ def check_lightbox(page, report, study, pending):
             "name => { const i = document.querySelector('#lightbox img'); return i.naturalWidth > 0 && i.src.endsWith(name); }", arg=name
         )
         opened += page.locator("#lightbox[open]").count()
+        wrong += page.evaluate(WHOLE_MEDIA, "#lightbox")["wrong"]
         page.keyboard.press("Escape") if opened % 2 else page.click("#lightbox [data-close]")
         if page.locator("#lightbox[open]").count():
             report.check(f"lightbox closes on {name}", False)
             return
     waiting = sum(name.endswith(".png") and owner(name) is study for name in pending)
     report.check("lightbox opens and closes on every graphic", opened == buttons.count() - waiting, f"{opened} graphics")
+    report.check("lightbox shows every graphic whole and undistorted", not wrong, wrong[:4] or f"{opened} graphics")
 
 
 def claims(study):
@@ -1011,7 +1109,7 @@ def check_layout(page, report, study):
         }""",
         scope(study),
     )
-    report.check("thumbnails keep their shape", 2.2 < boxes["thumb"] < 2.5, f"{boxes['thumb']:.2f}:1")
+    report.check("thumbnails are 16:9, like the films", 1.74 < boxes["thumb"] < 1.82, f"{boxes['thumb']:.3f}:1")
     tops = page.eval_on_selector_all(f"{scope(study)} .rail img", "all => all.map(i => Math.round(i.getBoundingClientRect().top))")
     report.check("thumbnails share one line", len(tops) == 5 and len(set(tops)) == 1)
     if page.viewport_size["width"] > 960:
@@ -1061,6 +1159,11 @@ def part_overview(study, open_page, report, have, pending):
     scroll_through(page)
     report.check("no horizontal overflow", overflow(page) == 0, f"{overflow(page)} px")
     check_layout(page, report, study)
+    for width, height in ((1920, 1080), (1440, 900)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_timeout(200)
+        check_whole(page, report, study, "every picture and clip", have)
+        check_hero_clear(page, report, study)
     for name, selector in (("physics", "#physics"), ("chart", ".chart"), ("heldout", ".three"), ("ratchet", ".ratchet"), ("how", "#how")):
         shoot(page, study, f"desktop_{name}", selector)
     check_no_leftovers(page, report, study)
@@ -1157,10 +1260,14 @@ def part_small(name, width, height, study, open_page, report, have, pending):
     shoot(page, study, f"{name}_hero")
     scroll_through(page)
     check_layout(page, report, study)
+    check_whole(page, report, study, "every picture and clip", have)
+    check_hero_clear(page, report, study)
+    check_lightbox(page, report, study, pending)
     last = page_data()[study.id]["edits"][-1]["id"]
     for button in ("[data-show='film']", ".compare", f"[data-show='{last}']", ".whole"):
         page.locator(f"{scope(study)} {button}").click()
     page.wait_for_timeout(200)
+    check_whole(page, report, study, "every picture and clip, with the wipe open,", have)
     report.check(f"no horizontal overflow at {width} x {height}", overflow(page) == 0, f"{overflow(page)} px")
     small = page.eval_on_selector_all(".studies a", "all => all.map(a => Math.round(a.getBoundingClientRect().height))")
     if width < 740:
@@ -1357,6 +1464,7 @@ def run(root, allow_pending, only, flags=()):
     for study in STUDIES.values():
         same = embedded.get(study.id) == page_data()[study.id]
         data.check(f"page quotes {study.title} exactly", same, "else run --sync")
+    check_camera(data)
 
     parts = [name for name in PARTS if only in name]
     server = Server(("127.0.0.1", 0), partial(RangeHandler, directory=str(root)))

@@ -78,7 +78,7 @@ CAMERAS = [
         "label": "Hero",
         "lens_mm": 80,
         "held_out": False,
-        "description": "Telephoto dolly: follows the sphere in, pushes for the strike, falls back as the debris opens.",
+        "description": "Telephoto drift: one slow move that lets the sphere lead, widening as the debris opens.",
     },
     {
         "id": "slab_ortho",

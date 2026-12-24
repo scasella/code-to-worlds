@@ -1,4 +1,4 @@
-"""The hero dolly shot plus the `slab_ortho` and `top_ortho` held-out cameras.
+"""The hero gallery drift plus the `slab_ortho` and `top_ortho` held-out cameras.
 
 Every pose is a pure function of (camera name, frame), baked to keyframes.
 Edits and stages never touch it, so all variants stay frame-locked. Lengths are
@@ -30,29 +30,30 @@ class View:
 
 
 VIEWS = {
-    "hero": View(80.0, 9.0, 7.1, (2.62, -0.25, 0.68), f_number=5.6),
+    "hero": View(80.0, 9.0, 7.9, (2.2, -0.25, 0.8), f_number=5.6),
     "slab_ortho": View(80.0, 0.0, 7.3, (2.15, 0.0, 1.15), ortho=True, exposure=0.4, frozen=True),
     # 16:9 turns the 6.4 units of depth into 11.4 across, more than x needs.
     "top_ortho": View(80.0, 90.0, 11.4, (1.9, 0.0, 0.0), ortho=True, frozen=True),
 }
 
-# Hero marks: frame, aim x, aim z, width. The dolly leads the sphere in, pushes
-# for the strike, then falls back as the debris fan opens.
+# Hero marks: frame, aim x, aim z, width. One slow drift that widens a little as
+# the debris spreads. The sphere must never lose ground on screen, so the camera
+# stays slower than the sphere at every frame (0.45 m/s at most, against 0.50 at the
+# sphere's slowest) and never pushes in: a push slides anything left of centre back.
+# Every shard and the whole sphere stay 4% clear of the frame, the slab's edge out of it.
 MARKS = np.array(
     [
-        (0, -1.32, 0.46, 5.70),
-        (14, -0.05, 0.48, 4.10),
-        (24, 0.95, 0.54, 4.75),
-        (36, 1.62, 0.56, 6.00),
-        (52, 2.25, 0.62, 6.90),
-        (71, 2.62, 0.68, 7.10),
+        (0, -0.38, 0.80, 7.30),
+        (14, 0.14, 0.80, 7.30),
+        (56, 1.70, 0.80, 7.62),
+        (71, 2.20, 0.80, 7.90),
     ]
 )
 
 
 def hero_track():
     """(aim, width) for frames -1 to 72, one frame of handle at each end."""
-    reach, sigma = 16, 4.0
+    reach, sigma = 16, 5.0
     frame = np.arange(-1 - reach, FRAMES + 1 + reach)
     kernel = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
     x, z, width = (
