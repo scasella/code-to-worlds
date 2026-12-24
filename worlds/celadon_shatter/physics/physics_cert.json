@@ -1,0 +1,575 @@
+{
+  "all_passed": true,
+  "summary": {
+    "fps": 24,
+    "time_scale": 5.0,
+    "duration_phys_s": 0.6,
+    "duration_film_s": 3.0,
+    "capture_fps": 120.0,
+    "scene_scale": 10.0,
+    "g": 9.81,
+    "fracture_first_s": 0.11083333333333334,
+    "fracture_last_s": 0.14333333333333334,
+    "n_frames": 72,
+    "substeps_per_frame": 20,
+    "total_substeps": 1440,
+    "n_shards": 42,
+    "n_bonds": 105,
+    "bowl_mass_kg": 0.507153322600147,
+    "sphere_mass_kg": 0.49219960422322007,
+    "impact_frame": 14,
+    "impact_time_s": 0.11,
+    "broken_bonds": 105,
+    "free_shards": 42,
+    "splinters": 80,
+    "sphere_delta_vx_mps": -1.7264996688296788,
+    "scatter_radius_m": 0.5609614721645414
+  },
+  "fine_substeps": 1440,
+  "checks": {
+    "scene_scale": {
+      "value": 10.0,
+      "op": "==",
+      "threshold": 10.0,
+      "passed": true
+    },
+    "g": {
+      "value": 9.81,
+      "op": "==",
+      "threshold": 9.81,
+      "passed": true
+    },
+    "time_scale": {
+      "value": 5.0,
+      "op": "==",
+      "threshold": 5.0,
+      "passed": true
+    },
+    "fps": {
+      "value": 24,
+      "op": "==",
+      "threshold": 24,
+      "passed": true
+    },
+    "n_frames": {
+      "value": 72,
+      "op": "==",
+      "threshold": 72,
+      "passed": true
+    },
+    "substeps_per_frame": {
+      "value": 20,
+      "op": "==",
+      "threshold": 20,
+      "passed": true
+    },
+    "rho_ceramic": {
+      "value": 2400.0,
+      "op": "==",
+      "threshold": 2400.0,
+      "passed": true
+    },
+    "rho_brass": {
+      "value": 8500.0,
+      "op": "==",
+      "threshold": 8500.0,
+      "passed": true
+    },
+    "sphere_radius_m": {
+      "value": 0.024,
+      "op": "==",
+      "threshold": 0.024,
+      "passed": true
+    },
+    "mu_slate": {
+      "value": 0.52,
+      "op": "==",
+      "threshold": 0.52,
+      "passed": true
+    },
+    "mu_shard": {
+      "value": 0.45,
+      "op": "==",
+      "threshold": 0.45,
+      "passed": true
+    },
+    "e_ceramic": {
+      "value": 0.28,
+      "op": "==",
+      "threshold": 0.28,
+      "passed": true
+    },
+    "e_brass": {
+      "value": 0.34,
+      "op": "==",
+      "threshold": 0.34,
+      "passed": true
+    },
+    "fine_substeps": {
+      "value": 1440,
+      "op": "==",
+      "threshold": 1440,
+      "passed": true
+    },
+    "duration_phys_s": {
+      "value": 0.6,
+      "op": "==",
+      "threshold": 0.6,
+      "passed": true
+    },
+    "duration_error_s": {
+      "value": 1.1102230246251565e-16,
+      "op": "<",
+      "threshold": 1e-15,
+      "passed": true
+    },
+    "sphere_mass_error_kg": {
+      "value": 5.551115123125783e-17,
+      "op": "<",
+      "threshold": 1e-14,
+      "passed": true
+    },
+    "min_oriented_tetrahedron_m3": {
+      "value": 3.96581024021974e-15,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "tetrahedral_fill_relative_error": {
+      "value": 3.3306690738754696e-15,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "partition_relative_error": {
+      "value": 1.3322676295501878e-15,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "mass_partition_relative_error": {
+      "value": 1.3322676295501878e-15,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "min_volume_m3": {
+      "value": 8.804241085211167e-07,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "min_inertia_eigenvalue_kg_m2": {
+      "value": 2.0831920110097073e-08,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "min_bond_area_m2": {
+      "value": 3.60556058591926e-06,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "max_bond_unit_error": {
+      "value": 2.220446049250313e-16,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "base_z_m": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "rim_z_m": {
+      "value": 0.092,
+      "op": "==",
+      "threshold": 0.092,
+      "passed": true
+    },
+    "n_shards": {
+      "value": 42,
+      "op": "==",
+      "threshold": 42,
+      "passed": true
+    },
+    "nonmanifold_or_reversed_edges": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "unmatched_exterior_half_edges": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "unpaired_fracture_faces": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "impact_frame_lower": {
+      "value": 14,
+      "op": ">=",
+      "threshold": 12,
+      "passed": true
+    },
+    "impact_frame_upper": {
+      "value": 14,
+      "op": "<=",
+      "threshold": 17,
+      "passed": true
+    },
+    "preimpact_drift_m": {
+      "value": 0.0,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "preimpact_rotation": {
+      "value": 0.0,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "ballistic_position_error_m": {
+      "value": 2.1510571102112408e-15,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "ballistic_acceleration_error_mps2": {
+      "value": 8.171241461241152e-14,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "quaternion_norm_error": {
+      "value": 3.3306690738754696e-16,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "newton_residual_n": {
+      "value": 2.9379536545832334e-12,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "euler_residual_nm": {
+      "value": 8.134225860508576e-15,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "action_reaction_ns": {
+      "value": 0.0,
+      "op": "<",
+      "threshold": 1e-11,
+      "passed": true
+    },
+    "split_events": {
+      "value": 38,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "fracture_linear_error_ns": {
+      "value": 2.237726045655905e-16,
+      "op": "<",
+      "threshold": 1e-11,
+      "passed": true
+    },
+    "fracture_angular_error_nms": {
+      "value": 2.083474391183281e-17,
+      "op": "<",
+      "threshold": 1e-11,
+      "passed": true
+    },
+    "fracture_energy_error_j": {
+      "value": 2.0729945537922845e-16,
+      "op": "<",
+      "threshold": 1e-11,
+      "passed": true
+    },
+    "released_energy_j": {
+      "value": 0.20281359056153553,
+      "op": "<=",
+      "threshold": 0.3143944237119428,
+      "passed": true
+    },
+    "min_normal_impulse_ns": {
+      "value": 0.0,
+      "op": ">=",
+      "threshold": 0,
+      "passed": true
+    },
+    "max_cone_excess_ns": {
+      "value": 1.734723475976807e-18,
+      "op": "<",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "phantom_force_n": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "max_contact_delta_energy_j": {
+      "value": 0.0,
+      "op": "<=",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "min_shard_z_m": {
+      "value": -2.992397996059992e-17,
+      "op": ">=",
+      "threshold": -0.0005,
+      "passed": true
+    },
+    "min_sphere_z_m": {
+      "value": 0.0,
+      "op": ">=",
+      "threshold": -0.0002,
+      "passed": true
+    },
+    "min_splinter_z_m": {
+      "value": 0.0004,
+      "op": ">=",
+      "threshold": 0.0004,
+      "passed": true
+    },
+    "splinters": {
+      "value": 80,
+      "op": "==",
+      "threshold": 80,
+      "passed": true
+    },
+    "max_intact_seam_opening_m": {
+      "value": 4.3885418357208765e-17,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "splinter_onset_errors": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "splinter_source_error_m": {
+      "value": 2.1942709178604383e-17,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "splinter_ballistic_residual_m": {
+      "value": 1.0840244236765093e-16,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "splinter_plinth_margin_m": {
+      "value": 0.09457335215003415,
+      "op": ">",
+      "threshold": 0.0025,
+      "passed": true
+    },
+    "fracture_fraction": {
+      "value": 1.0,
+      "op": ">=",
+      "threshold": 0.8,
+      "passed": true
+    },
+    "subcritical_breaks": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "wave_start_after_impact": {
+      "value": 2.0,
+      "op": ">=",
+      "threshold": 0,
+      "passed": true
+    },
+    "rupture_span_lower_s": {
+      "value": 0.0325,
+      "op": ">=",
+      "threshold": 0.01,
+      "passed": true
+    },
+    "rupture_span_upper_s": {
+      "value": 0.0325,
+      "op": "<=",
+      "threshold": 0.035,
+      "passed": true
+    },
+    "first_rupture_x_m": {
+      "value": -0.07426852467667258,
+      "op": "<",
+      "threshold": -0.05,
+      "passed": true
+    },
+    "last_rupture_x_m": {
+      "value": 0.07540757003041171,
+      "op": ">",
+      "threshold": 0.04,
+      "passed": true
+    },
+    "distinct_free_moving_shards": {
+      "value": 42,
+      "op": ">=",
+      "threshold": 32,
+      "passed": true
+    },
+    "debris_radius_m": {
+      "value": 0.5609614721645414,
+      "op": ">=",
+      "threshold": 0.35,
+      "passed": true
+    },
+    "scatter_x_min_m": {
+      "value": -0.07697243319110648,
+      "op": ">=",
+      "threshold": -0.18,
+      "passed": true
+    },
+    "scatter_x_max_m": {
+      "value": 0.514501411905309,
+      "op": "<=",
+      "threshold": 0.55,
+      "passed": true
+    },
+    "scatter_abs_y_max_m": {
+      "value": 0.28458919142997147,
+      "op": "<=",
+      "threshold": 0.3,
+      "passed": true
+    },
+    "sphere_delta_vx_mps": {
+      "value": -1.7264996688296788,
+      "op": "<=",
+      "threshold": -0.35,
+      "passed": true
+    },
+    "sphere_slate_rebound_mps": {
+      "value": 0.2864579669367463,
+      "op": ">",
+      "threshold": 0.05,
+      "passed": true
+    },
+    "shards_with_slate_friction": {
+      "value": 42,
+      "op": ">=",
+      "threshold": 18,
+      "passed": true
+    },
+    "midair_shard_contacts": {
+      "value": 19,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "film_frames": {
+      "value": 72,
+      "op": "==",
+      "threshold": 72,
+      "passed": true
+    },
+    "phases": {
+      "value": [
+        "approach",
+        "fracture_wave",
+        "debris_scatter",
+        "slate_settle"
+      ],
+      "op": "==",
+      "threshold": [
+        "approach",
+        "fracture_wave",
+        "debris_scatter",
+        "slate_settle"
+      ],
+      "passed": true
+    },
+    "trace_error_pos_m": {
+      "value": 4.99992929003934e-12,
+      "op": "<",
+      "threshold": 5.1e-12,
+      "passed": true
+    },
+    "trace_error_quat_wxyz": {
+      "value": 4.999556324492005e-12,
+      "op": "<",
+      "threshold": 5.1e-12,
+      "passed": true
+    },
+    "trace_bytes": {
+      "value": 624121,
+      "op": "<",
+      "threshold": 2500000,
+      "passed": true
+    },
+    "control_sphere_contacts": {
+      "value": 57,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "control_broken_bonds": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "control_max_pair_separation_change_m": {
+      "value": 8.326672684688674e-17,
+      "op": "<",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "control_peak_pa": {
+      "value": 14248213.180781111,
+      "op": "<",
+      "threshold": 16500000.0,
+      "passed": true
+    },
+    "control_rigid_components": {
+      "value": 1,
+      "op": "==",
+      "threshold": 1,
+      "passed": true
+    },
+    "control_approach_normal_mps": {
+      "value": -0.5624337696112479,
+      "op": "<",
+      "threshold": 0,
+      "passed": true
+    },
+    "control_rebound_normal_mps": {
+      "value": 0.15748236075349095,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "control_unloaded_steps_after_rebound": {
+      "value": 181,
+      "op": ">",
+      "threshold": 1,
+      "passed": true
+    },
+    "control_chips": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    }
+  }
+}

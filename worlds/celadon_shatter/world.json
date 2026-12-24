@@ -1,0 +1,142 @@
+{
+  "id": "celadon_shatter",
+  "title": "Celadon Shatter",
+  "tagline": "A brass sphere strikes a fluted celadon bowl, splitting it into 42 colliding shards. 0.60 s of verified brittle fracture and 3D contact, slowed 5×.",
+  "runner": "worlds/celadon_shatter/build_world.py",
+  "film": {
+    "frames": [
+      0,
+      71
+    ],
+    "fps": 24
+  },
+  "physics": {
+    "certificate": "worlds/celadon_shatter/physics/physics_cert.json",
+    "all_passed": true,
+    "checks_passed": 89,
+    "checks_total": 89,
+    "summary": {
+      "fps": 24,
+      "time_scale": 5.0,
+      "duration_phys_s": 0.6,
+      "duration_film_s": 3.0,
+      "capture_fps": 120.0,
+      "scene_scale": 10.0,
+      "g": 9.81,
+      "fracture_first_s": 0.11083333333333334,
+      "fracture_last_s": 0.14333333333333334,
+      "n_frames": 72,
+      "substeps_per_frame": 20,
+      "total_substeps": 1440,
+      "n_shards": 42,
+      "n_bonds": 105,
+      "bowl_mass_kg": 0.507153322600147,
+      "sphere_mass_kg": 0.49219960422322007,
+      "impact_frame": 14,
+      "impact_time_s": 0.11,
+      "broken_bonds": 105,
+      "free_shards": 42,
+      "splinters": 80,
+      "sphere_delta_vx_mps": -1.7264996688296788,
+      "scatter_radius_m": 0.5609614721645414
+    }
+  },
+  "cameras": [
+    {
+      "id": "hero",
+      "label": "Hero",
+      "lens_mm": 80,
+      "held_out": false,
+      "description": "Telephoto dolly: follows the sphere in, pushes for the strike, falls back as the debris opens."
+    },
+    {
+      "id": "slab_ortho",
+      "label": "Slab Ortho",
+      "lens_mm": null,
+      "held_out": true,
+      "description": "Orthographic, edge-on to the slate. Anything sunk or floating shows against one straight line."
+    },
+    {
+      "id": "top_ortho",
+      "label": "Top Ortho",
+      "lens_mm": null,
+      "held_out": true,
+      "description": "Orthographic, straight down. The whole fracture pattern and debris fan, nothing hidden."
+    }
+  ],
+  "stages": [
+    {
+      "id": "scene",
+      "label": "Scene",
+      "description": "Matte clay with every Voronoi seam inked, on a metric grid. Topology and physics only."
+    },
+    {
+      "id": "materials",
+      "label": "Materials",
+      "description": "Charcoal studio. Glaze, break faces and brass in isolation."
+    },
+    {
+      "id": "film",
+      "label": "Film",
+      "description": "Full gallery light, wet reflections, drifting dust, shallow focus and AgX."
+    }
+  ],
+  "default_edit": "01_celadon_slate",
+  "edits": [
+    {
+      "id": "01_celadon_slate",
+      "label": "Celadon & Slate",
+      "prompt": "Open in a quiet museum gallery. A heavy brushed-brass sphere sweeps in and shatters a fluted Song-dynasty celadon tea bowl on wet dark slate, revealing raw bisque clay along every fresh break.",
+      "description": "Pooled jade glaze over warm raw clay, brushed brass and a black mirror of wet slate.",
+      "source": "worlds/celadon_shatter/edits/01_celadon_slate.py",
+      "featured_lines": [
+        15,
+        47
+      ]
+    },
+    {
+      "id": "02_bohemian_crystal",
+      "label": "Bohemian Crystal",
+      "prompt": "Turn the bowl into hand-cut Bohemian crystal and the sphere into mirror chrome. Split the gallery skylight into prismatic RGB caustics across dark velvet stone.",
+      "description": "Diamond-cut lead crystal, mirror chrome and a sun split into its primaries on velvet stone.",
+      "source": "worlds/celadon_shatter/edits/02_bohemian_crystal.py",
+      "featured_lines": [
+        15,
+        66
+      ]
+    },
+    {
+      "id": "03_kintsugi_ember",
+      "label": "Kintsugi Ember",
+      "prompt": "Reforge it as charred black raku stoneware. Ignite molten liquid gold along every freshly opened fracture face so the shattering bowl lights itself from within, trailing forge embers.",
+      "description": "Cold black raku until the strike, then molten gold in every crack lights the obsidian below.",
+      "source": "worlds/celadon_shatter/edits/03_kintsugi_ember.py",
+      "featured_lines": [
+        16,
+        66
+      ]
+    },
+    {
+      "id": "04_glacial_ice",
+      "label": "Glacial Ice",
+      "prompt": "Carve the vessel from backlit glacial ice in arctic twilight. Let frost rime bloom along the cold stone plinth as a frosted steel sphere explodes the bowl into luminous blue splinters.",
+      "description": "Backlit sapphire ice with trapped air, powder at every break and frost creeping over basalt.",
+      "source": "worlds/celadon_shatter/edits/04_glacial_ice.py",
+      "featured_lines": [
+        16,
+        67
+      ]
+    },
+    {
+      "id": "05_cathedral_glass",
+      "label": "Cathedral Glass",
+      "prompt": "Rebuild the bowl in jewel-toned stained glass — ruby, amber, cobalt and emerald panels joined by dark soldered lead cames — exploding through a warm shaft of cathedral sunlight.",
+      "description": "Ruby, amber, cobalt and emerald in lead, throwing coloured light across warm limestone.",
+      "source": "worlds/celadon_shatter/edits/05_cathedral_glass.py",
+      "featured_lines": [
+        15,
+        73
+      ]
+    }
+  ]
+}

@@ -1,8 +1,9 @@
-"""Drive both studies of the showcase in headless Chrome and check that everything works.
+"""Drive all three studies of the showcase in headless Chrome and check that everything works.
 
 python3 verify/verify_showcase.py                  # strict, run after the render batch
 python3 verify/verify_showcase.py --allow-pending  # tolerate media still being rendered
-python3 verify/verify_showcase.py --only 02        # only the parts named like this
+python3 verify/verify_showcase.py --only 03        # only the parts named like this
+python3 verify/verify_showcase.py --no-gpu         # leave the GPU to a render in progress
 python3 verify/verify_showcase.py --sync           # refresh the code and data in the page
 
 Uses the installed Google Chrome, because Playwright's own Chromium cannot decode
@@ -16,12 +17,15 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
 import json
 from pathlib import Path
 import re
 import sys
 from threading import Thread
 from time import perf_counter
+
+import numpy as np
 
 from generate_physics_chart import hermite
 
@@ -172,6 +176,115 @@ SCARF_EXCERPTS = {
         ("sky", "Mie halo that dissolves the sun's edge", "# Mie scattering", "base = g.mix(1.0", {}),
     ],
 }
+CELADON_EXCERPTS = {
+    "physics/solver.py": [
+        (
+            "drift",
+            "Ballistic flight and torque-free spin",
+            "# Before contact",
+            "return _norm(residual)",
+            {
+                0: [("first = 1", "self.v[first:, 2] -=")],
+                2: [("first = 1", "self.v[first:, 2] -="), ("start = _mv", "end = start")],
+            },
+        ),
+        (
+            "excite",
+            "A strike sends stress to every bond",
+            "p = self.p",
+            "self.available +=",
+            {1: [("delay = path", "stress = 6")]},
+        ),
+        ("_Wave", "Bonds snap when stress passes the limit", "def advance", "return np.flatnonzero", {1: WHOLE}),
+        (
+            "split",
+            "A crack divides a body and keeps its momentum",
+            "before = self.momentum()",
+            "inherited = self.momentum()",
+            {1: [("r = self.rest", "self.v = self.v[parent]")]},
+        ),
+        (
+            "contacts",
+            "Shard against shard, through nested spheres",
+            "x = _mv(rot[self.ids]",
+            "i, j = i[valid]",
+            {2: [("while len(i)", "i, j = i[valid]")]},
+        ),
+        (
+            "_contact",
+            "No contact may return more work than it takes",
+            "# Simultaneous restitution",
+            "final = initial + scale",
+            {2: WHOLE, 3: WHOLE},
+        ),
+        (
+            "_pgs",
+            "One-way contact and a Coulomb friction disk",
+            "n, t, s = impulse",
+            "impulse[:] = normal",
+            {1: WHOLE, 2: WHOLE, 3: WHOLE},
+        ),
+        (
+            "_simulate",
+            "The end of every substep",
+            "# Split positional",
+            "free.update",
+            {1: [("if wave.pulses", "free.update")], 3: [("# Split positional", "bodies.x[:, 2] -=")]},
+        ),
+    ],
+    "geometry/vessel.py": [
+        ("build_vessel_shards", "Glaze outside, raw clay on every cut", "for k, s in enumerate", "shards.append", {}),
+        (
+            "update_vessel_shards",
+            "The trace moves 42 rigid meshes",
+            None,
+            None,
+            {1: WHOLE, 2: WHOLE, 3: WHOLE},
+        ),
+    ],
+    "geometry/impactor.py": [
+        ("_sphere", "One seamless sphere", None, None, {}),
+        ("_chips", "Angular chips in a single mesh", None, None, {}),
+        (
+            "update_impactor",
+            "Sphere and chips follow the trace",
+            None,
+            None,
+            {0: [("pose(impactor", "pose(impactor")]}
+            | {phase: [("pose(impactor", "pose(impactor"), ("centers = ", "points[:count]")] for phase in (1, 2, 3)},
+        ),
+    ],
+    "materials/shaders.py": [
+        (
+            "glaze_material",
+            "Jade glaze, pooled between the petals",
+            "rest, up, crest =",
+            "glaze = g.mix(g.times(net, crackle)",
+            {},
+        ),
+        (
+            "bisque_material",
+            "Raw clay under the glaze",
+            "grain = g.noise(where, 55.0",
+            "g.surface(",
+            {phase: [("grain = ", "body = g.mix(0.60")] for phase in (1, 2, 3)},
+        ),
+        ("metal_material", "Brass, brushed and worn by hand", 'where = g.add("TexCoord"', "normal = g.bump(lines", {}),
+        ("stone_material", "Water lying on slate", "# Water fills", '"Coat Normal"', {}),
+        ("_sealed", "Glass edits hide a break until its bond snaps", None, None, {}),
+    ],
+    "lighting/rig.py": [
+        ("film_rig", "Skylight, two strips and a silk", None, 'softbox(ctx, "Lens_Silk"', {}),
+        ("_wall", "A pool of light on the gallery wall", None, "light = g.shift(look.wall", {}),
+        ("window", "Church-window sun, for edit 05", "path = towards(", "g.surface(", {}),
+    ],
+    "stages.py": [
+        ("_seams", "Teal ink along every Voronoi cut", None, None, {}),
+        ("_metric", "A 5 cm grid on the slate", None, None, {}),
+        ("_clay", "Matte clay, with ink that never shades", None, None, {}),
+        ("apply_stage", "One built world, three passes", None, None, {}),
+    ],
+}
 
 
 def _find(lines, text, start, stop):
@@ -239,21 +352,65 @@ def scarf_trace(world, frames, cert):
     }
 
 
+@cache
+def celadon_run():
+    """What the committed trace leaves out. It stores poses, not speeds, so solve again."""
+    folder = ROOT / "worlds" / "celadon_shatter" / "physics"
+    kept, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # leave nothing behind in worlds/
+    spec = importlib.util.spec_from_file_location("celadon_solver", folder / "solver.py")
+    solver = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(solver)
+    sys.dont_write_bytecode = kept
+    trace, fine = solver._simulate()
+    if trace["frames"] != json.loads((folder / "physics_trace.json").read_text())["frames"]:
+        raise ValueError("The solver no longer reproduces physics_trace.json")
+    at = np.arange(trace["summary"]["n_frames"]) * trace["params"]["substeps_per_frame"]
+    sphere, hit = fine["v"][:, -1], round(trace["summary"]["impact_time_s"] / fine["dt"])
+    down = np.zeros(len(at), int)
+    for i, shard in enumerate(fine["bowl"].shards):
+        turn = solver._rotation(fine["q"][at, i])
+        low = ((shard.vertices - shard.com) @ turn[:, 2].T).min(0) + fine["x"][at, i, 2]
+        down += low <= 0.000035  # how close the solver itself calls contact
+    return {
+        "speed": [round(float(v), 2) for v in np.linalg.norm(sphere[at], axis=1)],
+        "strike": float(sphere[hit, 0] - sphere[hit - 1, 0]),
+        "down": down.tolist(),
+        "sphere_mm": (1000 * (fine["x"][at, -1, 2] - trace["params"]["sphere_radius_m"])).tolist(),
+    }
+
+
+def celadon_trace(world, frames, cert):
+    """Phase starts and the three gauges of Study 03."""
+    names = ("approach", "fracture_wave", "debris_scatter", "slate_settle")
+    reach = [max(np.hypot(*s["pos_m"][:2]) for s in f["shards"]) for f in frames]
+    return [next(f["frame"] for f in frames if f["phase"] == name) for name in names], {
+        "broken": [len(f["broken_bonds"]) for f in frames],
+        "spread": [round(100 * float(r), 1) for r in reach],
+        "speed": celadon_run()["speed"],
+    }
+
+
 @dataclass(frozen=True)
 class Study:
     """What the page says about one world, and where the evidence for it lives."""
 
     id: str
+    number: str
     title: str
     folder: str  # of its media, inside showcase/media/
+    shots: str  # prefix of its screenshots
     passes: tuple  # scene, materials and film clips
     edit_clips: tuple
     still: int  # frame of the stills and the wipe
     pins: dict  # frame: phase shown there
+    clock: Callable  # frame: the study's own time scale, as the page words it
     camera: str  # a held-out camera for the command builder
     excerpts: dict
     trace: Callable
-    foreign: tuple  # words that may only appear while the other study is showing
+    claims: Callable  # (certificate cards, numbers in the prose)
+    foreign: tuple  # words that may only appear while another study is showing
+    presets: tuple = ()  # frames the command builder offers besides the pins
+    counted: bool = True  # whether the edit ledger quotes counts to hold against the code
 
     @property
     def world(self):
@@ -272,10 +429,94 @@ class Study:
         return {name: self.folder + clip for name, clip in named.items()}
 
 
+def power(value):
+    mantissa, exponent = f"{value:.2e}".replace("-", "−").split("e")
+    return f"{mantissa} × 10{exponent[0]}{int(exponent[1:])}"
+
+
+def votive_claims(study, value, facts):
+    cards = [
+        power(value("young_laplace_dimensionless")),
+        power(value("volume_partition_relative")),
+        power(value("hero_newton_error_mps2")) + " m/s²",
+    ]
+    chart = [f"{facts['recoil_amplitude_mm']:.2f}", f"{facts['rayleigh_f2_hz']:.1f}", f"{facts['rayleigh_f3_hz']:.1f}"]
+    return cards, {".proof": [f"{study.cert['fine_substeps']['count']:,}"], ".chart figcaption": chart}
+
+
+def scarf_claims(study, value, facts):
+    trace = json.loads((study.world / "physics" / "physics_trace.json").read_text())
+    wrap, blown = f"{facts['max_wrap_angle_deg']:.1f}°", f"{value('frictionless_final_gap_m'):.2f} m"
+    mu, grid = f"μ = {value('friction'):g}", (facts["nu"], facts["nv"])
+    return [power(value("momentum_residual_n")) + " N", power(value("friction_excess_n")) + " N", wrap], {
+        ".facts": [f"{facts['duration_s']:.2f} s", "{}×{}".format(*grid), mu],
+        ".proof": [f"{facts['total_substeps']:,}", f"{grid[0] * grid[1]} ", mu, f"{value('phantom_force_n'):g} N", blown],
+        ".chart figcaption": [
+            f"{value('impact_frame'):.1f}",
+            wrap,
+            blown,
+            f"{100 * facts['max_strain']:.2f}%",
+            f"{facts['tail_flutter_amp_m']:.3f} m",
+        ],
+        ".three": [
+            f"{trace['frames'][12]['scarf']['min_sdf_m']:.2f} m",
+            f"{int(value('sustained_wrap_deg'))}°",
+            f"{-1e9 * value('sdf_min_m'):.2f} nm",
+        ],
+    }
+
+
+def celadon_claims(study, value, facts):
+    trace, run = json.loads((study.world / "physics" / "physics_trace.json").read_text()), celadon_run()
+    gauges, params = page_data()[study.id]["trace"], trace["params"]
+    slow = re.search(r"v_scale=([\d.]+)", (study.world / "physics" / "verify_physics.py").read_text())[1]
+    bonds, shards, steps = facts["n_bonds"], facts["n_shards"], f"{facts['total_substeps']:,}"
+    reach, limit = f"{100 * facts['scatter_radius_m']:.1f} cm", f"{params['sigma_crit_pa'] / 1e6:g} MPa"
+    wave = [f["frame"] for f in trace["frames"] if 0 < len(f["broken_bonds"])]
+    whole = next(f["frame"] for f in trace["frames"] if len(f["broken_bonds"]) == bonds)
+    cards = [
+        power(value("partition_relative_error")),
+        power(value("fracture_linear_error_ns")) + " N·s",
+        f"{value('control_broken_bonds')} / {bonds}",
+    ]
+    return cards, {
+        ".facts": [f"{facts['duration_phys_s']:.2f} s", f"{facts['time_scale']:g}×", f"{shards} watertight"],
+        ".proof": [steps, f"{shards} Voronoi", f"{value('split_events')} fracture splits", f"{slow}×"],
+        ".scope": [
+            f"{shards} Voronoi",
+            f"{bonds} cohesive",
+            f"{params['crack_front_mps']:g} m/s",
+            f"frames {wave[0]} to {whole}",
+        ],
+        ".chart figcaption": [
+            f"all {bonds} bonds",
+            f"{1000 * (facts['fracture_last_s'] - facts['fracture_first_s']):.1f} ms",
+            f"{value('control_peak_pa') / 1e6:.1f} MPa",
+            limit,
+            f"{-facts['sphere_delta_vx_mps']:.2f} m/s",
+            f"{-run['strike']:.2f} of it",
+            reach,
+        ],
+        ".three": [
+            f"{gauges['broken'][17]} of {bonds}",
+            steps,
+            power(value("min_shard_z_m")) + " m",
+            f"{run['down'][56]} shards",
+            f"{run['sphere_mm'][56]:.1f} mm",
+            f"{gauges['spread'][56]:.1f} cm",
+            reach,
+            f"{value('midair_shard_contacts')} contacts",
+        ],
+    }
+
+
+NEW_TO_03 = ("celadon", "shard", "bowl", "voronoi", "ceramic", "89/89")
 VOTIVE = Study(
     id="votive_dew",
+    number="01",
     title="Votive Dew",
     folder="",
+    shots="",
     passes=("votive_scene.mp4", "votive_materials.mp4", "votive_film.mp4"),
     edit_clips=(
         "edit_02_sunset_amber.mp4",
@@ -285,15 +526,20 @@ VOTIVE = Study(
     ),
     still=38,
     pins={38: "Capillary Neck Pinch-Off", 44: "Snap-Back Recoil & Satellites", 54: "Snap-Back Recoil & Satellites"},
+    clock=lambda frame: f"{frame / 0.3:.1f} / 240.0 ms physical",
     camera="side90",
     excerpts=VOTIVE_EXCERPTS,
     trace=votive_trace,
-    foreign=("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance"),
+    claims=votive_claims,
+    foreign=("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance", *NEW_TO_03),
+    counted=False,
 )
 SCARF = Study(
     id="provenance_scarf",
+    number="02",
     title="Provenance Scarf",
     folder="provenance/",
+    shots="prov_",
     passes=("provenance_scene.mp4", "provenance_materials.mp4", "provenance_film.mp4"),
     edit_clips=(
         "edit_02_indigo_monsoon.mp4",
@@ -303,14 +549,55 @@ SCARF = Study(
     ),
     still=48,
     pins={12: "Airborne Approach", 26: "Horn Catch & Capstan Lock", 48: "Unpinned Capstan Billow"},
+    clock=lambda frame: "1.0× real-time",
     camera="top_iso",
     excerpts=SCARF_EXCERPTS,
     trace=scarf_trace,
-    foreign=("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro", "millisecond", "ms physical"),
+    claims=scarf_claims,
+    foreign=(
+        *("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro", "millisecond", "ms physical"),
+        *NEW_TO_03,
+    ),
 )
-STUDIES = {study.id: study for study in (VOTIVE, SCARF)}
+CELADON = Study(
+    id="celadon_shatter",
+    number="03",
+    title="Celadon Shatter",
+    folder="celadon/",
+    shots="celadon_",
+    passes=("celadon_scene.mp4", "celadon_materials.mp4", "celadon_film.mp4"),
+    edit_clips=(
+        "edit_02_bohemian_crystal.mp4",
+        "edit_03_kintsugi_ember.mp4",
+        "edit_04_glacial_ice.mp4",
+        "edit_05_cathedral_glass.mp4",
+    ),
+    still=24,
+    pins={17: "Stress-Wave Fracture", 24: "42-Shard Debris Scatter", 56: "Slate Bounce & Settle"},
+    clock=lambda frame: f"{frame / 0.12:.1f} / 600.0 ms physical",
+    camera="slab_ortho",
+    excerpts=CELADON_EXCERPTS,
+    trace=celadon_trace,
+    claims=celadon_claims,
+    foreign=(
+        *("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro"),
+        *("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance"),
+    ),
+    presets=(0,),
+)
+STUDIES = {study.id: study for study in (VOTIVE, SCARF, CELADON)}
 SHEETS = ("heldout_sheet.png", "ratchet_before_after.png", "physics_diagnostics.png")
 MEDIA = [s.folder + name for s in STUDIES.values() for name in (*s.passes, *s.edit_clips, *SHEETS)]
+
+
+def owner(name):
+    """The study a file inside showcase/media/ belongs to. Study 01 has no folder of its own."""
+    return next((s for s in STUDIES.values() if s.folder and name.startswith(s.folder)), VOTIVE)
+
+
+def shown_value(value):
+    """One cell of the certificate table. Study 03 also certifies the order of its phases."""
+    return f"{len(value)} in order" if isinstance(value, list) else f"{value:.4g}"
 
 
 def study_data(study):
@@ -320,8 +607,10 @@ def study_data(study):
     edits = []
     for edit in manifest["edits"]:
         source = (ROOT / edit["source"]).read_text()
-        roles = dict.fromkeys(re.findall(r'ctx\.paint\(\s*"(\w+)"', source))
-        sun = ast.literal_eval(re.search(r"sun_color=(\([^)]*\))", source)[1])
+        painted = re.findall(r'ctx\.paint(?:\(\s*"(\w+)"|_(vessel)\()', source)
+        roles = dict.fromkeys(role or vessel for role, vessel in painted)
+        # An indoor edit may have no sun. Its strongest lamp is then the rim strip.
+        sun = re.search(r"sun_color=(\([^)]*\))", source) or re.search(r"rim_color=(\([^)]*\))", source)
         edits.append(
             {
                 "id": edit["id"],
@@ -331,7 +620,7 @@ def study_data(study):
                 "apply": edit["featured_lines"],
                 "code": source.rstrip("\n"),
                 "paints": [role for role in roles if role != "weather"],
-                "sun": _srgb(sun),
+                "sun": _srgb(ast.literal_eval(sun[1])),
             }
         )
     return {
@@ -340,7 +629,7 @@ def study_data(study):
         "files": {path: excerpts(study.world, path, wanted) for path, wanted in study.excerpts.items()},
         "edits": edits,
         "checks": [
-            [name.replace("_", " "), f"{c['value']:.4g}", c["comparison"], f"{c['threshold']:.4g}"]
+            [name.replace("_", " "), shown_value(c["value"]), c.get("comparison") or c["op"], shown_value(c["threshold"])]
             for name, c in study.cert["checks"].items()
         ],
     }
@@ -469,7 +758,7 @@ def shoot(page, study, name, selector=None):
     if selector:
         scroll_to(page, selector)
         page.wait_for_timeout(700)
-    page.screenshot(path=str(SHOTS / f"{'prov_' if study is SCARF else ''}{name}.png"))
+    page.screenshot(path=str(SHOTS / f"{study.shots}{name}.png"))
 
 
 def rendered_code(page, selector):
@@ -506,9 +795,9 @@ VISIBLE_TEXT = """() => {
 def check_no_leftovers(page, report, study):
     said = page.evaluate(VISIBLE_TEXT)
     found = [text for text in said if any(word in text.lower() for word in study.foreign)]
-    report.check(f"nothing from the other study shows in {study.title}", len(said) > 100 and not found, found[:3] or f"{len(said)} strings")
+    report.check(f"nothing from another study shows in {study.title}", len(said) > 100 and not found, found[:3] or f"{len(said)} strings")
     media = [text for text in said if text.startswith("media/")]
-    ours = all(text.startswith("media/provenance/") == (study is SCARF) for text in media)
+    ours = all(owner(text.removeprefix("media/")) is study for text in media)
     report.check(f"every picture and clip belongs to {study.title}", bool(media) and ours, f"{len(media)} files")
 
 
@@ -531,7 +820,7 @@ def check_stage(page, report, study, have):
             if not ok:
                 report.check(f"{key} gauge matches the trace at frame {frame}", False, text)
     clock = page.inner_text(f"{deck} .clock")
-    wanted = f"{frame / 0.3:.1f} / 240.0 ms physical" if study is VOTIVE else "1.0× real-time"
+    wanted = study.clock(frame)
     report.check("clock states the study's own time scale", wanted in clock, wanted)
     lights = {}
     for phase, start in enumerate(data["phases"]):
@@ -628,14 +917,15 @@ def check_edits(page, report, study, have):
         clip = "video" if study.clips[edit["id"]] in have else "still"
         report.check(f"{edit['id']} holds frame {study.still}", frame == str(study.still) and source == clip, source)
         painted = page.inner_text(f"{note} [data-note=paints]")
-        if study is SCARF:
+        report.check(f"{edit['id']} names everything it repaints", "undefined" not in painted, painted)
+        if study.counted:
             # Counts are typed into the page. A total may be spread over the rime sites.
             code = path.read_text()
             known = {int(n) for n in re.findall(r"\b\d+\b", code)}
             known.add(sum(map(int, re.findall(r'"\w+": \((\d+),', code))))
             adds = page.inner_text(f"{note} [data-note=adds]")
             counts = [int(n.replace(",", "")) for n in re.findall(r"\b\d[\d,]*\d\b", adds)]
-            report.check(f"{edit['id']} ledger matches its code", "undefined" not in painted and set(counts) <= known, adds)
+            report.check(f"{edit['id']} ledger matches its code", set(counts) <= known, adds)
     report.check("five distinct directions", len(seen) == 5)
     page.click(f"{note} .whole")
     rows = rendered_code(page, note)
@@ -659,49 +949,16 @@ def check_lightbox(page, report, study, pending):
         if page.locator("#lightbox[open]").count():
             report.check(f"lightbox closes on {name}", False)
             return
-    waiting = sum(name.endswith(".png") and name.startswith("provenance/") == (study is SCARF) for name in pending)
+    waiting = sum(name.endswith(".png") and owner(name) is study for name in pending)
     report.check("lightbox opens and closes on every graphic", opened == buttons.count() - waiting, f"{opened} graphics")
-
-
-def power(value):
-    mantissa, exponent = f"{value:.2e}".split("e")
-    return f"{mantissa} × 10−{abs(int(exponent))}"
 
 
 def claims(study):
     """The four headline cards, and every other number typed into the page's prose."""
-    checks, facts = study.cert["checks"], study.cert["summary"]
-    value = lambda name: checks[name]["value"]
+    checks = study.cert["checks"]
     tally = f"{sum(c['passed'] for c in checks.values())}/{len(checks)}"
-    if study is VOTIVE:
-        cards = [
-            tally,
-            power(value("young_laplace_dimensionless")),
-            power(value("volume_partition_relative")),
-            power(value("hero_newton_error_mps2")) + " m/s²",
-        ]
-        chart = [f"{facts['recoil_amplitude_mm']:.2f}", f"{facts['rayleigh_f2_hz']:.1f}", f"{facts['rayleigh_f3_hz']:.1f}"]
-        return tally, cards, {".proof": [f"{study.cert['fine_substeps']['count']:,}"], ".chart figcaption": chart}
-    trace = json.loads((study.world / "physics" / "physics_trace.json").read_text())
-    wrap, blown = f"{facts['max_wrap_angle_deg']:.1f}°", f"{value('frictionless_final_gap_m'):.2f} m"
-    mu, grid = f"μ = {value('friction'):g}", (facts["nu"], facts["nv"])
-    cards = [tally, power(value("momentum_residual_n")) + " N", power(value("friction_excess_n")) + " N", wrap]
-    return tally, cards, {
-        ".facts": [f"{facts['duration_s']:.2f} s", "{}×{}".format(*grid), mu],
-        ".proof": [f"{facts['total_substeps']:,}", f"{grid[0] * grid[1]} ", mu, f"{value('phantom_force_n'):g} N", blown],
-        ".chart figcaption": [
-            f"{value('impact_frame'):.1f}",
-            wrap,
-            blown,
-            f"{100 * facts['max_strain']:.2f}%",
-            f"{facts['tail_flutter_amp_m']:.3f} m",
-        ],
-        ".three": [
-            f"{trace['frames'][12]['scarf']['min_sdf_m']:.2f} m",
-            f"{int(value('sustained_wrap_deg'))}°",
-            f"{-1e9 * value('sdf_min_m'):.2f} nm",
-        ],
-    }
+    cards, prose = study.claims(study, lambda name: checks[name]["value"], study.cert["summary"])
+    return tally, [tally, *cards], prose
 
 
 def check_headlines(page, report, study):
@@ -712,7 +969,8 @@ def check_headlines(page, report, study):
     report.check("badge matches physics_cert.json", page.inner_text(".badge b:visible") == f"{tally} Physics Verified")
     for selector, wanted in prose.items():
         text = page.locator(f"{scope(study)} {selector}, {scope(study)}{selector}").first.text_content()
-        report.check(f"{selector} numbers match the certificate", all(w in text for w in wanted), wanted)
+        absent = [w for w in wanted if w not in text]
+        report.check(f"{selector} numbers match the solver", not absent, absent or wanted)
     count = tally.split("/")[1]
     section = page.inner_text(f"#physics {scope(study)} .checks summary") + page.inner_text(f"#how {scope(study)} .console")
     report.check("check count is right in the table and the console", section.count(f"{count} ") == 2)
@@ -736,7 +994,8 @@ def check_commands(page, report, study):
     manifest = json.loads((study.world / "world.json").read_text())
     real = offered["edit"] == [e["id"] for e in manifest["edits"]] and offered["camera"] == [c["id"] for c in manifest["cameras"]]
     report.check("every edit and camera on offer exists", real, offered["camera"])
-    report.check("frame presets match the pins", offered["frames"] == [*map(str, study.pins), "0-71"], offered["frames"])
+    frames = [*map(str, (*study.presets, *study.pins)), "0-71"]
+    report.check("frame presets match the pins", offered["frames"] == frames, offered["frames"])
     verify = page.inner_text(f"{scope(study)} .verify")
     ok = verify == f"python3 worlds/{study.id}/physics/verify_physics.py" and (ROOT / verify.split()[1]).is_file()
     report.check("verify command points at a real script", ok, verify)
@@ -839,22 +1098,31 @@ WATCH_CLIP = """async ([clip, still, frame]) => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 36 });
     const pen = canvas.getContext('2d', { willReadFrequently: true });
     pen.imageSmoothingQuality = 'high';  // the still and the clip differ in size, so cheap scaling reads as error
-    const pixels = source => { pen.drawImage(source, 0, 0, 64, 36); return pen.getImageData(0, 0, 64, 36).data; };
+    const halfway = Object.assign(document.createElement('canvas'), { width: 960, height: 540 }), brush = halfway.getContext('2d');
+    brush.imageSmoothingQuality = 'high';
+    const pixels = source => {
+        brush.drawImage(source, 0, 0, 960, 540);  // then both shrink from one size, by one filter
+        pen.drawImage(halfway, 0, 0, 64, 36);
+        return pen.getImageData(0, 0, 64, 36).data;
+    };
     const video = Object.assign(document.createElement('video'), { muted: true, preload: 'auto', src: clip });
     await new Promise((done, fail) => { video.onloadeddata = done; video.onerror = () => fail(new Error(clip)); });
     const picture = Object.assign(new Image(), { src: still });
     await picture.decode();
     const wanted = pixels(picture), black = [];
-    let apart = 0;
+    const apart = [];
     for (let n = 0; n < 72; n++) {
-        const landed = new Promise(done => { video.onseeked = done; });
+        const landed = new Promise((done, fail) => {
+            video.onseeked = done;
+            setTimeout(() => fail(new Error(`${clip} never reached frame ${n}`)), 15000);  // fail, do not hang
+        });
         video.currentTime = (n + .5) / 24;
         await landed;
         const seen = pixels(video);
         if (Math.max(...seen.filter((_, i) => i % 4 < 3)) < 24) black.push(n);
-        if (n === frame) apart = seen.reduce((sum, v, i) => sum + Math.abs(v - wanted[i]), 0) / (64 * 36 * 3);
+        apart.push(seen.reduce((sum, v, i) => sum + Math.abs(v - wanted[i]), 0) / (64 * 36 * 3));
     }
-    return { black, apart, length: video.duration };
+    return { black, apart: apart[frame], closest: apart.indexOf(Math.min(...apart)), length: video.duration };
 }"""
 
 
@@ -879,8 +1147,8 @@ def part_clips(study, open_page, report, have, pending):
         still = f"media/{study.folder}stills/{shot}_{study.still}.png"
         seen = page.evaluate(WATCH_CLIP, [f"media/{clip}", still, study.still])
         report.check(f"{clip} has a picture in all 72 frames", not seen["black"], f"black: {spans(seen['black'])}" if seen["black"] else "")
-        ok = seen["apart"] < 4 and abs(seen["length"] - 3) < 0.01
-        report.check(f"{clip} shows the approved frame {study.still}", ok, f"differs by {seen['apart']:.1f} of 255")
+        ok = seen["apart"] < 4 and seen["closest"] == study.still and abs(seen["length"] - 3) < 0.01
+        report.check(f"{clip} shows the approved frame {study.still}", ok, f"differs by {seen['apart']:.1f} of 255, closest {seen['closest']}")
 
 
 def part_small(name, width, height, study, open_page, report, have, pending):
@@ -902,14 +1170,15 @@ def part_small(name, width, height, study, open_page, report, have, pending):
 
 
 def part_switch(open_page, report, have, pending):
-    """Back and forth between the studies, from states chosen to leave something behind."""
+    """Round and round the studies, from states chosen to leave something behind."""
     page = open_page("showcase/index.html")
     asked = []
     page.on("request", lambda r: asked.append(r.url))
     page.reload()
     page.wait_for_timeout(700)
     report.check("clean address opens Votive Dew", page.evaluate("document.documentElement.dataset.study") == "votive_dew")
-    report.check("a hidden study loads nothing", not any("/provenance/" in url for url in asked))
+    hidden = [url for url in asked if "/media/" in url and owner(url.split("/media/")[1]) is not VOTIVE]
+    report.check("a hidden study loads nothing", not hidden, hidden[:3] or 0)
 
     first = f"{scope(VOTIVE)} "
     page.click(f"{first}.stage-deck [data-show='film']")
@@ -925,19 +1194,22 @@ def part_switch(open_page, report, have, pending):
         const src = [...document.querySelectorAll('video')].filter(v => v.hasAttribute('src'));
         return { loaded: src.map(v => v.closest('[data-for]').dataset.for), top: document.querySelector('#physics').getBoundingClientRect().top };
     }"""
-    scroll_to(page, "#physics")
-    before = page.evaluate(state)["top"]
-    go(SCARF)
-    after = page.evaluate(state)
-    report.check("switching keeps the visitor's place", abs(after["top"] - before) < 2, f"{after['top'] - before:.0f} px")
-    report.check("address names the study", page.url.endswith("?study=provenance_scarf"), page.url.split("/", 3)[3])
-    report.check("only the visible study holds clips", set(after["loaded"]) <= {SCARF.id}, len(after["loaded"]))
-    check_no_leftovers(page, report, SCARF)
-    report.check("switch is announced", page.text_content("#announce") == "Now showing Study 02, Provenance Scarf")
-    page.reload()
-    page.wait_for_timeout(500)
-    kept = page.get_attribute(".studies a[aria-current]", "data-open") == SCARF.id
-    report.check("a reload stays on Provenance Scarf", kept and page.title() == "Provenance Scarf · Code to Worlds")
+    for study in (SCARF, CELADON):
+        scroll_to(page, "#physics")
+        before = page.evaluate(state)["top"]
+        go(study)
+        after = page.evaluate(state)
+        moved = after["top"] - before
+        report.check(f"switching to {study.title} keeps the visitor's place", abs(moved) < 2, f"{moved:.0f} px")
+        report.check(f"address names {study.title}", page.url.endswith(f"?study={study.id}"), page.url.split("/", 3)[3])
+        report.check(f"only {study.title} holds clips", set(after["loaded"]) <= {study.id}, len(after["loaded"]))
+        check_no_leftovers(page, report, study)
+        said = page.text_content("#announce")
+        report.check(f"switch to {study.title} is announced", said == f"Now showing Study {study.number}, {study.title}", said)
+        page.reload()
+        page.wait_for_timeout(500)
+        kept = page.get_attribute(".studies a[aria-current]", "data-open") == study.id
+        report.check(f"a reload stays on {study.title}", kept and page.title() == f"{study.title} · Code to Worlds")
     page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
 
     go(VOTIVE)
@@ -949,10 +1221,11 @@ def part_switch(open_page, report, have, pending):
     page.click(f"{first}.stage-deck .compare")
     page.click(f"{first}.edit-deck [data-show='05_mechanical_brass']")
     page.click(f"{first}.note .whole")
-    go(SCARF)
-    if SCARF.clips["film"] in have:
-        page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
-        report.check("second hero film plays after a switch", hero_plays(page, SCARF))
+    for study in (SCARF, CELADON):
+        go(study)
+        if study.clips["film"] in have:
+            page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
+            report.check(f"{study.title} hero film plays after a switch", hero_plays(page, study))
     page.click(".studies [data-open='votive_dew']")
     reset = page.evaluate(
         """scope => {
@@ -965,8 +1238,8 @@ def part_switch(open_page, report, have, pending):
     report.check("decks return to their opening state", reset == ["scene", "false", "physics/solver.py", "01_dawn_mist", "false", True], reset)
 
     for _ in range(6):  # faster than any clip can load
-        page.click(".studies [data-open='provenance_scarf']")
-        page.click(".studies [data-open='votive_dew']")
+        for study in (SCARF, CELADON, VOTIVE):
+            page.click(f".studies [data-open='{study.id}']")
     page.wait_for_timeout(800)
     page.locator(f"{first}.stage-deck").scroll_into_view_if_needed()
     page.click(f"{first}.stage-deck [data-jump='38']")
@@ -975,36 +1248,50 @@ def part_switch(open_page, report, have, pending):
     report.check("clips still load and seek after rapid switching", rests and alone)
     check_no_leftovers(page, report, VOTIVE)
 
-    page.evaluate("location.hash = 'study=provenance_scarf'")
-    page.wait_for_timeout(300)
-    report.check("a #study= link switches in place", page.get_attribute(".studies a[aria-current]", "data-open") == SCARF.id)
-    page.click(".onward:visible")
-    page.wait_for_timeout(300)
-    landed = page.evaluate("[scrollY, document.documentElement.dataset.study]")
-    report.check("next study opens at its top", landed == [0, "votive_dew"], landed)
-    page.focus(".studies [data-open='provenance_scarf']")
-    page.keyboard.press("Enter")
-    page.wait_for_timeout(300)
-    report.check("keyboard switches studies", page.evaluate("document.documentElement.dataset.study") == SCARF.id)
+    showing = lambda: page.evaluate("document.documentElement.dataset.study")
+    for study in (SCARF, CELADON):
+        page.evaluate("id => { location.hash = 'study=' + id; }", study.id)
+        page.wait_for_timeout(300)
+        report.check(f"a #study={study.id} link switches in place", showing() == study.id)
+    # The link at the foot of each study leads on to the next, and from the last to the first.
+    for study in (VOTIVE, SCARF, CELADON):
+        page.click(".onward:visible")
+        page.wait_for_timeout(300)
+        landed = page.evaluate("[scrollY, document.documentElement.dataset.study]")
+        report.check(f"next study opens {study.title} at its top", landed == [0, study.id], landed)
+    for study in (VOTIVE, SCARF, CELADON):
+        page.focus(f".studies [data-open='{study.id}']")
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(300)
+        report.check(f"keyboard opens {study.title}", showing() == study.id)
 
-    crowded = []
-    for width in (1920, 1501, 1440, 1280, 1241, 1100, 820, 741, 740, 600, 390, 360, 320):
+    crowded, short, clipped = [], [], []
+    widths = (1920, 1501, 1500, 1440, 1366, 1321, 1320, 1280, 1100, 1024, 1001, 1000, 820, 741, 740, 600, 481, 480, 390, 360, 320)
+    for width in widths:
         page.set_viewport_size({"width": width, "height": 800})
+        links = page.eval_on_selector_all(
+            ".studies a", "all => all.map(a => [a.offsetHeight, a.scrollWidth - a.clientWidth, a.getBoundingClientRect().right - innerWidth])"
+        )
+        short += [width] * any(height < 40 for height, _, _ in links)
+        clipped += [width] * any(cut > 0 or past > 0 for _, cut, past in links)
         clash = page.evaluate(
             """() => {
                 const boxes = [...document.querySelector('.bar .wrap').children].filter(n => n.checkVisibility()).map(n => n.getBoundingClientRect());
-                return boxes.some((a, i) => a.right > innerWidth || boxes.slice(i + 1).some(b => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+                const bar = document.querySelector('.bar').getBoundingClientRect();
+                return boxes.some((a, i) => a.right > innerWidth || a.top < bar.top || a.bottom > bar.bottom || boxes.slice(i + 1).some(b => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
             }"""
         )
         if clash or overflow(page):
             crowded.append(width)
-    report.check("top bar fits from 1920 down to 320 px", not crowded, crowded or "13 widths")
+    report.check("top bar fits from 1920 down to 320 px", not crowded, crowded or f"{len(widths)} widths")
+    report.check("study links are at least 40 px tall at every width", not short, short or f"{len(widths)} widths")
+    report.check("study names are never cut off", not clipped, clipped or f"{len(widths)} widths")
 
 
 def part_disk(open_page, report, have, pending):
     """Opened straight from the folder, as a visitor who cloned the repository would."""
     page = open_page(None)
-    for study in (VOTIVE, SCARF, VOTIVE):
+    for study in (VOTIVE, SCARF, CELADON, VOTIVE):
         page.click(f".studies [data-open='{study.id}']")
         page.wait_for_timeout(300)
         page.reload()
@@ -1020,7 +1307,8 @@ def part_disk(open_page, report, have, pending):
 
 
 PARTS = {"switch": part_switch, "disk": part_disk}
-for _number, _study in (("01", VOTIVE), ("02", SCARF)):
+for _study in STUDIES.values():
+    _number = _study.number
     PARTS |= {
         f"{_number} overview": partial(part_overview, _study),
         f"{_number} passes": partial(part_passes, _study),
@@ -1031,12 +1319,12 @@ for _number, _study in (("01", VOTIVE), ("02", SCARF)):
     }
 
 
-def run_part(name, root, base, have, pending):
+def run_part(name, root, base, have, pending, flags=()):
     from playwright.sync_api import sync_playwright
 
     report, began = Report(name), perf_counter()
     with sync_playwright() as play:
-        browser = play.chromium.launch(channel="chrome")
+        browser = play.chromium.launch(channel="chrome", args=list(flags))
         watched = []
 
         def open_page(path, **options):
@@ -1057,7 +1345,7 @@ def run_part(name, root, base, have, pending):
     return report
 
 
-def run(root, allow_pending, only):
+def run(root, allow_pending, only, flags=()):
     global SHOTS
     SHOTS = root / "verify" / "renders" / "showcase_check"
     SHOTS.mkdir(parents=True, exist_ok=True)
@@ -1074,8 +1362,10 @@ def run(root, allow_pending, only):
     server = Server(("127.0.0.1", 0), partial(RangeHandler, directory=str(root)))
     Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}/"
+    queue = sorted(parts, key=lambda name: "clips" not in name)  # the longest parts start first
     with ThreadPoolExecutor(4) as pool:
-        reports = [data, *pool.map(lambda name: run_part(name, root, base, have, pending), parts)]
+        done = dict(zip(queue, pool.map(lambda name: run_part(name, root, base, have, pending, flags), queue)))
+    reports = [data, *(done[name] for name in parts)]
     server.shutdown()
 
     lines, failed = ([x for r in reports for x in getattr(r, key)] for key in ("lines", "failed"))
@@ -1093,10 +1383,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sync", action="store_true", help="rewrite the data block in index.html and stop")
     parser.add_argument("--allow-pending", action="store_true", help="exit 0 even if some media is not rendered yet")
-    parser.add_argument("--only", default="", help="run only the parts whose name contains this, such as '02' or 'mobile'")
+    parser.add_argument("--only", default="", help="run only the parts whose name contains this, such as '03' or 'mobile'")
+    parser.add_argument("--no-gpu", action="store_true", help="draw on the CPU, so a render in progress keeps the GPU")
     parser.add_argument("--root", type=Path, default=ROOT, help="site root to serve, for testing a copy")
     args = parser.parse_args()
     if args.sync:
         sync(ROOT / "showcase" / "index.html")
     else:
-        sys.exit(run(args.root.resolve(), args.allow_pending, args.only))
+        flags = ["--disable-gpu"] if args.no_gpu else []
+        sys.exit(run(args.root.resolve(), args.allow_pending, args.only, flags))
