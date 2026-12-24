@@ -1,0 +1,160 @@
+{
+  "id": "brass_scarab",
+  "title": "Brass Scarab",
+  "tagline": "An 18-joint rhinoceros beetle walks and climbs a 6 mm slate step under 3D friction-cone contact. 3.0 s of first-principles articulated dynamics, in real time.",
+  "runner": "worlds/brass_scarab/build_world.py",
+  "film": {
+    "frames": [
+      0,
+      71
+    ],
+    "fps": 24
+  },
+  "physics": {
+    "certificate": "worlds/brass_scarab/physics/physics_cert.json",
+    "all_passed": true,
+    "checks_passed": 70,
+    "checks_total": 70,
+    "summary": {
+      "fps": 24,
+      "n_frames": 72,
+      "substeps_per_frame": 20,
+      "total_substeps": 1440,
+      "dt_sub_s": 0.002083333333,
+      "duration_phys_s": 3.0,
+      "duration_film_s": 3.0,
+      "scene_scale": 100.0,
+      "time_scale": 1.0,
+      "g": 9.81,
+      "mu": 0.65,
+      "h_step_m": 0.006,
+      "mass_kg": 0.04121824176,
+      "body_mass_kg": 0.02987116947,
+      "n_links": 19,
+      "dof": 24,
+      "start_com_m": [
+        -0.0418807356,
+        2.685005213e-10,
+        0.01655477621
+      ],
+      "final_com_m": [
+        0.07968108968,
+        -1.589687054e-06,
+        0.02255384347
+      ],
+      "travel_m": 0.1215618253,
+      "peak_advance_m": 0.1216393983,
+      "body_climb_m": 0.006000146715,
+      "com_climb_m": 0.005999067259,
+      "peak_pitch_deg": 6.843347744,
+      "min_swing_peak_m": 0.01019584373,
+      "min_foot_clearance_m": -9.946403077e-13,
+      "max_stance_slip_m": 3.057888539e-05,
+      "mean_stance_slip_m": 1.939394216e-05,
+      "max_loaded_pad_path_m": 0.0002289026775,
+      "max_antenna_deflection_m": 0.001744908858,
+      "max_joint_torque_nm": 0.005163688798,
+      "max_root_force_n": 0.0,
+      "max_root_torque_nm": 0.0,
+      "tripod_transfers": 11
+    }
+  },
+  "cameras": [
+    {
+      "id": "hero",
+      "label": "Hero",
+      "lens_mm": 85,
+      "held_out": false,
+      "description": "Low tracking dolly, cruising at 0.65 of the beetle's mean speed so it always gains on the frame."
+    },
+    {
+      "id": "side90_gait",
+      "label": "Side 90 Gait",
+      "lens_mm": null,
+      "held_out": true,
+      "description": "Locked orthographic profile of the whole walk. Foot contact, swing lift and the 6 mm climb."
+    },
+    {
+      "id": "top_tripod",
+      "label": "Top Tripod",
+      "lens_mm": null,
+      "held_out": true,
+      "description": "Locked orthographic, straight down. Alternating support triangles, horn fork and step edge."
+    }
+  ],
+  "stages": [
+    {
+      "id": "scene",
+      "label": "Scene",
+      "description": "Matte clay and wire on a 10 mm grid. Amber climbs each shin with its certified load."
+    },
+    {
+      "id": "materials",
+      "label": "Materials",
+      "description": "Charcoal studio. Carapace, limbs and jewels in isolation on a plain bench."
+    },
+    {
+      "id": "film",
+      "label": "Film",
+      "description": "Full light, mist, wet slate, macro depth of field and AgX."
+    }
+  ],
+  "default_edit": "01_emerald_chitin",
+  "edits": [
+    {
+      "id": "01_emerald_chitin",
+      "label": "Emerald Chitin",
+      "prompt": "Open on a rain-dark forest floor at first sun. An iridescent emerald rhinoceros beetle marches across wet slate between cushions of moss and climbs a 6 mm step, its horn cut out by one clean rim light.",
+      "description": "Emerald, teal and gold interference on living chitin, over wet slate in a misty sunbeam.",
+      "source": "worlds/brass_scarab/edits/01_emerald_chitin.py",
+      "featured_lines": [
+        15,
+        48
+      ]
+    },
+    {
+      "id": "02_watchmaker_brass",
+      "label": "Watchmaker Brass",
+      "prompt": "Rebuild the beetle as Swiss horology: chased antique-brass plates, thermally blued steel joints and ruby jewel bearings, walking a honed slate workbench under a warm tungsten lamp.",
+      "description": "Chased brass, blued steel and glowing rubies on a watchmaker's slate, among curls of swarf.",
+      "source": "worlds/brass_scarab/edits/02_watchmaker_brass.py",
+      "featured_lines": [
+        16,
+        76
+      ]
+    },
+    {
+      "id": "03_obsidian_lacquer",
+      "label": "Obsidian Lacquer",
+      "prompt": "Lacquer the beetle in black Japanese urushi with gold maki-e dust along every joint of the shell, and set it on wet volcanic basalt under one warm gallery light.",
+      "description": "Deep black urushi, gold sprinkled along the seams, and warm light lying in wet basalt.",
+      "source": "worlds/brass_scarab/edits/03_obsidian_lacquer.py",
+      "featured_lines": [
+        15,
+        72
+      ]
+    },
+    {
+      "id": "04_morning_rime",
+      "label": "Morning Rime",
+      "prompt": "Freeze the scene overnight. Silver-blue hoarfrost blooms along the edges of the shell, the moss tips and the lip of the step, while a low gold sunrise glows through the horn.",
+      "description": "Hoarfrost on dark chitin and cold slate, blue shade, and a pale-gold sun low behind the horn.",
+      "source": "worlds/brass_scarab/edits/04_morning_rime.py",
+      "featured_lines": [
+        16,
+        76
+      ]
+    },
+    {
+      "id": "05_porcelain_kintsugi",
+      "label": "Porcelain Kintsugi",
+      "prompt": "Recast the beetle in luminous bone china with cobalt brushwork under the glaze, mend every seam with kintsugi gold, and walk it across a pale stone plinth in a darkened museum gallery.",
+      "description": "Translucent ivory china, cobalt stripes and gold-mended seams on warm limestone in museum light.",
+      "source": "worlds/brass_scarab/edits/05_porcelain_kintsugi.py",
+      "featured_lines": [
+        17,
+        72
+      ]
+    }
+  ]
+}
