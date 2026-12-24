@@ -1,60 +1,21 @@
-"""Registry of conversational edits, and the manifest the showcase reads.
-
-Metadata and line ranges come from source with `ast`, so the showcase always
-quotes the file that actually rendered. Plain Python: no Blender, no numpy.
+"""The edits, stages and cameras of Provenance Scarf, as `engine.edit_stack` reads them.
 
 Run `python3 worlds/provenance_scarf/edits/__init__.py` after changing an edit
 to refresh world.json.
 """
 
-import ast
-from dataclasses import dataclass
-import importlib
-import json
 from pathlib import Path
+import sys
 
 EDITS_DIR = Path(__file__).resolve().parent
 WORLD = EDITS_DIR.parent
 ROOT = WORLD.parents[1]
+if str(ROOT) not in sys.path:  # when run as a script
+    sys.path.insert(0, str(ROOT))
+
+from engine.edit_stack import Edit, EditRegistry  # noqa: E402, F401
+
 DEFAULT_EDIT = "01_alpine_dusk"
-
-
-@dataclass(frozen=True)
-class Edit:
-    id: str
-    label: str
-    prompt: str
-    description: str
-    source: Path
-    featured_lines: tuple  # inclusive, 1-based range of `apply`
-
-    def apply(self, ctx):
-        """Import the module inside Blender and layer it over the base world."""
-        # A module name may not start with a digit in an import statement.
-        importlib.import_module(f"worlds.{WORLD.name}.edits.{self.id}").apply(ctx)
-
-
-def _read(path):
-    meta, span = {}, None
-    for node in ast.parse(path.read_text()).body:
-        if isinstance(node, ast.Assign) and node.targets[0].id in ("LABEL", "PROMPT", "DESCRIPTION"):
-            meta[node.targets[0].id.lower()] = ast.literal_eval(node.value)
-        elif isinstance(node, ast.FunctionDef) and node.name == "apply":
-            span = (node.lineno, node.end_lineno)
-    return Edit(id=path.stem, source=path, featured_lines=span, **meta)
-
-
-def load_edits():
-    return {path.stem: _read(path) for path in sorted(EDITS_DIR.glob("[0-9][0-9]_*.py"))}
-
-
-def get_edit(edit_id):
-    edits = load_edits()
-    if edit_id not in edits:
-        raise ValueError(f"Unknown edit {edit_id!r}. Choose from {list(edits)}")
-    return edits[edit_id]
-
-
 STAGES = [
     {
         "id": "scene",
@@ -96,47 +57,18 @@ CAMERAS = [
     },
 ]
 
-
-def build_manifest():
-    """Everything the showcase UI needs, derived from source and the certificate."""
-    cert = json.loads((WORLD / "physics" / "physics_cert.json").read_text())
-    checks = cert["checks"].values()
-    here = WORLD.relative_to(ROOT).as_posix()
-    edits = [
-        {
-            "id": edit.id,
-            "label": edit.label,
-            "prompt": edit.prompt,
-            "description": edit.description,
-            "source": edit.source.relative_to(ROOT).as_posix(),
-            "featured_lines": list(edit.featured_lines),
-        }
-        for edit in load_edits().values()
-    ]
-    return {
-        "id": WORLD.name,
-        "title": "Provenance Scarf",
-        "tagline": "A silk scarf crosses a ridge and a horn catches it. 3 s of verified physics, in real time.",
-        "runner": f"{here}/build_world.py",
-        "film": {"frames": [0, cert["summary"]["n_frames"] - 1], "fps": cert["summary"]["fps"]},
-        "physics": {
-            "certificate": f"{here}/physics/physics_cert.json",
-            "all_passed": cert["all_passed"],
-            "checks_passed": sum(check["passed"] for check in checks),
-            "checks_total": len(checks),
-            "summary": cert["summary"],
-        },
-        "cameras": CAMERAS,
-        "stages": STAGES,
-        "default_edit": DEFAULT_EDIT,
-        "edits": edits,
-    }
-
-
-def sync_manifest():
-    target = WORLD / "world.json"
-    target.write_text(json.dumps(build_manifest(), indent=2) + "\n")
-    print(f"Wrote {target.relative_to(ROOT)}")
+REGISTRY = EditRegistry(
+    world_dir=WORLD,
+    title="Provenance Scarf",
+    tagline="A silk scarf crosses a ridge and a horn catches it. 3 s of verified physics, in real time.",
+    default_edit=DEFAULT_EDIT,
+    stages=STAGES,
+    cameras=CAMERAS,
+)
+load_edits = REGISTRY.load_edits
+get_edit = REGISTRY.get_edit
+build_manifest = REGISTRY.build_manifest
+sync_manifest = REGISTRY.sync_manifest
 
 
 if __name__ == "__main__":

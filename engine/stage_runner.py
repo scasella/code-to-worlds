@@ -2,9 +2,54 @@
 
 The stage is always the last layer. It owns lights, world, visibility and the
 grade, and never changes geometry, physics or the camera.
+
+The first half is shared: every world's own stages build on it. The clay, cages
+and `apply_stage` below it belong to Study 01.
 """
 
 STAGES = ("scene", "materials", "film")
+GRADE = "AgX - Medium High Contrast"
+
+
+def hide_roles(ctx, roles):
+    """Keep every object whose `material_role` is in `roles` out of the render."""
+    # Snapshot first: writing hide_render rebuilds the live collection cache,
+    # which silently ends an iteration over it.
+    for obj in list(ctx.collection.all_objects):
+        if obj.get("material_role") in roles:
+            obj.hide_render = True
+
+
+def configure_shutter(scene, fraction):
+    """Motion blur over `fraction` of a frame. Zero freezes the picture."""
+    scene.render.use_motion_blur = fraction > 0
+    scene.render.motion_blur_shutter = fraction
+
+
+def attach_bloom(scene, strength, threshold=1.0, smoothness=0.6, size=0.55):
+    """Halation of a fast lens: a wide, weak glow around true highlights."""
+    import bpy
+
+    if not strength:
+        return
+    tree = bpy.data.node_groups.new("Cinema_Finish", "CompositorNodeTree")
+    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    layers = tree.nodes.new("CompositorNodeRLayers")
+    glare = tree.nodes.new("CompositorNodeGlare")
+    settings = {
+        "Type": "Bloom",
+        "Threshold": threshold,
+        "Smoothness": smoothness,
+        "Strength": strength,
+        "Size": size,
+    }
+    for key, value in settings.items():
+        glare.inputs[key].default_value = value
+    output = tree.nodes.new("NodeGroupOutput")
+    tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
+    tree.links.new(glare.outputs["Image"], output.inputs["Image"])
+    scene.compositing_node_group = tree
+
 
 # Matte clay and wire colour by material role, scene-linear.
 CLAY = {
@@ -19,14 +64,6 @@ HIDDEN = {
     "materials": {"mist_volume", "bokeh_mote", "weather", "bg_leaf"},
     "film": set(),
 }
-
-
-def _hide(ctx, roles):
-    # Snapshot first: writing hide_render rebuilds the live collection cache,
-    # which silently ends an iteration over it.
-    for obj in list(ctx.collection.all_objects):
-        if obj.get("material_role") in roles:
-            obj.hide_render = True
 
 
 def _clay(role, wired=True):
@@ -104,12 +141,12 @@ def _scene(ctx, rig):
     _cage(ctx, ctx.water[MICRO], "water", (MICRO_RINGS, MICRO_SIDES), (4, 4), 0.004)
     rig.clay_rig(ctx)
     ctx.scene.camera.data.dof.use_dof = False
-    ctx.scene.view_settings.look = "AgX - Medium High Contrast"
+    ctx.scene.view_settings.look = GRADE
 
 
 def _materials(ctx, rig):
     rig.studio_rig(ctx)
-    ctx.scene.view_settings.look = "AgX - Medium High Contrast"
+    ctx.scene.view_settings.look = GRADE
 
 
 def _film(ctx, rig):
@@ -120,26 +157,7 @@ def _film(ctx, rig):
     rig.film_rig(ctx, ctx.look)
     ctx.scene.view_settings.look = ctx.look.grade
     ctx.scene.view_settings.exposure = ctx.look.exposure
-    _bloom(ctx.scene, ctx.look.bloom)
-
-
-def _bloom(scene, strength):
-    """Halation of a fast lens: a wide, weak glow around true highlights."""
-    import bpy
-
-    if not strength:
-        return
-    tree = bpy.data.node_groups.new("Cinema_Finish", "CompositorNodeTree")
-    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-    layers = tree.nodes.new("CompositorNodeRLayers")
-    glare = tree.nodes.new("CompositorNodeGlare")
-    settings = {"Type": "Bloom", "Threshold": 0.9, "Smoothness": 0.6, "Strength": strength, "Size": 0.55}
-    for key, value in settings.items():
-        glare.inputs[key].default_value = value
-    output = tree.nodes.new("NodeGroupOutput")
-    tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
-    tree.links.new(glare.outputs["Image"], output.inputs["Image"])
-    scene.compositing_node_group = tree
+    attach_bloom(ctx.scene, ctx.look.bloom, threshold=0.9)
 
 
 def apply_stage(ctx, stage):
@@ -147,5 +165,5 @@ def apply_stage(ctx, stage):
         raise ValueError(f"Unknown stage {stage!r}. Choose from {STAGES}")
     from worlds.votive_dew.lighting import rig
 
-    _hide(ctx, HIDDEN[stage])
+    hide_roles(ctx, HIDDEN[stage])
     {"scene": _scene, "materials": _materials, "film": _film}[stage](ctx, rig)

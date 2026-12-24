@@ -6,8 +6,13 @@ grade, and never changes geometry, physics or the camera.
 
 import numpy as np
 
-STAGES = ("scene", "materials", "film")
-GRADE = "AgX - Medium High Contrast"
+from engine.stage_runner import (
+    GRADE,
+    STAGES,
+    attach_bloom as _bloom,
+    configure_shutter as _shutter,
+    hide_roles as _hide,
+)
 
 # Matte clay and wire colour by material role, scene-linear.
 CLAY = {
@@ -27,14 +32,6 @@ HIDDEN = {
 }
 # Swept meshes to wire: object, sides per ring, every nth side, every nth ring.
 LATTICES = (("Horn_Post", 40, 4, 4), ("Post_Collar", 256, 16, 6), ("Wood_Post", 80, 8, 6))
-
-
-def _hide(ctx, roles):
-    # Snapshot first: writing hide_render rebuilds the live collection cache,
-    # which silently ends an iteration over it.
-    for obj in list(ctx.collection.all_objects):
-        if obj.get("material_role") in roles:
-            obj.hide_render = True
 
 
 def _grid_line(g, coordinate, cells, half_width):
@@ -108,30 +105,6 @@ def _film(ctx, rig):
     ctx.scene.view_settings.look = ctx.look.grade
     ctx.scene.view_settings.exposure = ctx.look.exposure
     _bloom(ctx.scene, ctx.look.bloom)
-
-
-def _shutter(scene, fraction):
-    scene.render.use_motion_blur = fraction > 0
-    scene.render.motion_blur_shutter = fraction
-
-
-def _bloom(scene, strength):
-    """Halation of a fast lens: a wide, weak glow around true highlights."""
-    import bpy
-
-    if not strength:
-        return
-    tree = bpy.data.node_groups.new("Cinema_Finish", "CompositorNodeTree")
-    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-    layers = tree.nodes.new("CompositorNodeRLayers")
-    glare = tree.nodes.new("CompositorNodeGlare")
-    settings = {"Type": "Bloom", "Threshold": 1.0, "Smoothness": 0.6, "Strength": strength, "Size": 0.55}
-    for key, value in settings.items():
-        glare.inputs[key].default_value = value
-    output = tree.nodes.new("NodeGroupOutput")
-    tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
-    tree.links.new(glare.outputs["Image"], output.inputs["Image"])
-    scene.compositing_node_group = tree
 
 
 def apply_stage(ctx, stage):

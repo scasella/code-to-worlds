@@ -2,10 +2,18 @@
 
 The stage is always the last layer. It owns lights, world, visibility and the
 grade, and never changes geometry, physics or the camera.
+
+The primitives that every world shares live in `engine.stage_runner`.
 """
 
-STAGES = ("scene", "materials", "film")
-GRADE = "AgX - Medium High Contrast"
+from engine.stage_runner import (
+    GRADE,
+    STAGES,
+    attach_bloom as _bloom,
+    configure_shutter as _shutter,
+    hide_roles as _hide,
+)
+
 AIRBORNE = {"dust_mote", "weather"}  # scenery that could pass for debris
 
 # Matte clay and ink colour by material role, scene-linear.
@@ -19,14 +27,6 @@ CLAY = {
     "backdrop": ((0.560, 0.590, 0.620), None),
 }
 HIDDEN = {"scene": AIRBORNE, "materials": AIRBORNE | {"backdrop"}, "film": set()}
-
-
-def _hide(ctx, roles):
-    # Snapshot first: writing hide_render rebuilds the live collection cache,
-    # which silently ends an iteration over it.
-    for obj in list(ctx.collection.all_objects):
-        if obj.get("material_role") in roles:
-            obj.hide_render = True
 
 
 def _line(g, coordinate, half_width):
@@ -72,9 +72,22 @@ def _metric(g):
     return g.times(lines, g.math("GREATER_THAN", z, -0.001))
 
 
+# The showcase quotes `_clay`, `_seams`, `_metric` and `apply_stage` together with
+# their line numbers, and verify_showcase.py holds the page to both. If one of them
+# moves, refresh the page with `python3 verify/verify_showcase.py --sync`.
+
+
 def _scene(ctx, rig, _frozen):
+    """Evidence, not beauty: clay with every crack and edge inked, on a ruled slate.
+
+    Depth of field and motion blur are off in every view, so a soft edge in the
+    picture is never mistaken for one in the mesh.
+    """
     ctx.paint_vessel(_clay("vessel", _seams), _clay("break"))
-    wires = {"impactor": _graticule, "plinth": _metric}
+    wires = {
+        "impactor": _graticule,  # shows the spin of a plain sphere
+        "plinth": _metric,  # gives the debris a scale
+    }
     for role in CLAY.keys() - {"vessel", "break"}:
         ctx.paint(role, _clay(role, wires.get(role)))
     rig.clay_rig(ctx)
@@ -84,6 +97,11 @@ def _scene(ctx, rig, _frozen):
 
 
 def _materials(ctx, rig, _frozen):
+    """Glaze, break faces and brass under neutral studio panels.
+
+    The slate becomes a plain dark floor without veins, so its pattern does not
+    compete with the glaze.
+    """
     from .materials.shaders import stone_material
 
     floor = dict(dark=(0.0085,) * 3, light=(0.0130,) * 3, veining=0.0, relief=0.3)
@@ -94,36 +112,18 @@ def _materials(ctx, rig, _frozen):
 
 
 def _film(ctx, rig, frozen):
+    """The finished picture, in the light, grade and exposure of the edit's look.
+
+    `frozen` views keep the skylight out of the wet slate, where it would lie as
+    a white panel across the evidence. Their shutter is already closed, because
+    `build_world` sets it to 0 in `ctx.look`.
+    """
     ctx.scene.cycles.adaptive_threshold = 0.02
     rig.film_rig(ctx, ctx.look, mirrored=not frozen)
     _shutter(ctx.scene, ctx.look.shutter)
     ctx.scene.view_settings.look = ctx.look.grade
     ctx.scene.view_settings.exposure = ctx.look.exposure
     _bloom(ctx.scene, ctx.look.bloom)
-
-
-def _shutter(scene, fraction):
-    scene.render.use_motion_blur = fraction > 0
-    scene.render.motion_blur_shutter = fraction
-
-
-def _bloom(scene, strength):
-    """Halation of a fast lens: a wide, weak glow around true highlights."""
-    import bpy
-
-    if not strength:
-        return
-    tree = bpy.data.node_groups.new("Cinema_Finish", "CompositorNodeTree")
-    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-    layers = tree.nodes.new("CompositorNodeRLayers")
-    glare = tree.nodes.new("CompositorNodeGlare")
-    settings = {"Type": "Bloom", "Threshold": 1.0, "Smoothness": 0.6, "Strength": strength, "Size": 0.55}
-    for key, value in settings.items():
-        glare.inputs[key].default_value = value
-    output = tree.nodes.new("NodeGroupOutput")
-    tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
-    tree.links.new(glare.outputs["Image"], output.inputs["Image"])
-    scene.compositing_node_group = tree
 
 
 def apply_stage(ctx, stage, frozen=False):

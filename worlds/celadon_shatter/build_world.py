@@ -22,7 +22,7 @@ if str(ROOT) not in sys.path:
 import bpy
 import numpy as np
 
-from engine.cycles_setup import configure_cycles_metal
+from engine.cycles_setup import configure_cycles_metal, parse_frames, render_sequence
 from worlds.celadon_shatter.camera.rig import VIEWS, build_camera
 from worlds.celadon_shatter.edits import DEFAULT_EDIT, get_edit, load_edits, sync_manifest
 from worlds.celadon_shatter.geometry import attribute
@@ -36,7 +36,6 @@ from worlds.celadon_shatter.physics import SCENE_SCALE, build_bowl_shards_si
 from worlds.celadon_shatter.stages import STAGES, apply_stage
 
 PHYSICS = Path(__file__).resolve().parent / "physics"
-STALL_S = 45.0  # several times the slowest honest frame at 720p
 
 
 class World:
@@ -201,31 +200,6 @@ def build_world(edit=DEFAULT_EDIT, stage="film", camera="hero"):
     return ctx
 
 
-def warm_up(ctx, index):
-    """Spend the shader compile on a thumbnail that nobody keeps.
-
-    When Metal stalls while compiling, Cycles can finish that first frame with
-    its textures missing and still report success. Later frames are sound.
-    """
-    render, cycles = ctx.scene.render, ctx.scene.cycles
-    size, samples = render.resolution_percentage, cycles.samples
-    ctx.set_frame(index)
-    render.resolution_percentage, cycles.samples = 10, 1
-    bpy.ops.render.render()
-    render.resolution_percentage, cycles.samples = size, samples
-
-
-def parse_frames(text):
-    """`24`, `0,14,24` or the inclusive range `0-71`, in any combination."""
-    frames = []
-    for part in text.split(","):
-        lo, _, hi = part.partition("-")
-        frames.extend(range(int(lo), int(hi or lo) + 1))
-    if not frames or min(frames) < 0 or max(frames) > 71:
-        raise argparse.ArgumentTypeError("frames must lie in 0-71")
-    return frames
-
-
 def parse_args(argv):
     parser = argparse.ArgumentParser(prog="build_world.py", description=__doc__.splitlines()[0])
     parser.add_argument("--edit", choices=list(load_edits()), default=DEFAULT_EDIT)
@@ -256,30 +230,8 @@ def main(argv):
     depth = dict(max_bounces=18, transmission_bounces=18, transparent_max_bounces=32)
     device = configure_cycles_metal(scene, args.samples, args.width, args.height, **depth)
     ctx = build_world(args.edit, args.stage, args.camera)
-    scene.render.image_settings.file_format = "PNG"
-    # Blender 5.2 on Metal can corrupt metallic and transmissive light buffers
-    # part way through a clip when data persists. Geometry updates cost 0.6 ms.
-    scene.render.use_persistent_data = False
     print(f"[celadon] {args.edit}/{args.stage}/{args.camera} built in {perf_counter() - start:.2f}s", device)
-    if args.out:
-        start = perf_counter()
-        warm_up(ctx, args.frames[0])
-        print(f"[celadon] kernels warm in {perf_counter() - start:.2f}s", flush=True)
-    single = len(args.frames) == 1 and args.out and args.out.suffix.lower() == ".png"
-    for index in args.frames:
-        start = perf_counter()
-        ctx.set_frame(index)
-        if args.out:
-            target = args.out if single else args.out / f"frame_{index:04d}.png"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            scene.render.filepath = str(target.resolve())
-            bpy.ops.render.render(write_still=True)
-            seconds = perf_counter() - start
-            print(f"[celadon] frame {index} -> {target} in {seconds:.2f}s", flush=True)
-            if seconds > STALL_S:
-                print(
-                    f"[celadon] WARNING: frame {index} stalled. Compare it with a second render.", flush=True
-                )
+    render_sequence(scene, ctx, args.frames, args.out, tag="celadon")
     if args.save_blend:
         args.save_blend.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(args.save_blend.resolve()))

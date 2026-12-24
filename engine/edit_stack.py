@@ -1,7 +1,11 @@
-"""Registry of conversational edits. Importable without Blender.
+"""Registry of conversational edits, and the manifest the showcase reads.
 
 Metadata and code excerpts are read from source with `ast`, so the showcase
 always quotes the file that actually rendered. `apply` is imported on demand.
+Plain Python: no Blender, no numpy.
+
+Each world describes itself once with an `EditRegistry`. The module-level names
+below are the registry of Study 01, whose `edits` package needs numpy.
 
 Run `python3 engine/edit_stack.py` after changing an edit to refresh world.json.
 """
@@ -13,8 +17,6 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EDITS_DIR = ROOT / "worlds" / "votive_dew" / "edits"
-DEFAULT_EDIT = "01_dawn_mist"
 
 
 @dataclass(frozen=True)
@@ -25,7 +27,12 @@ class Edit:
     description: str
     source: Path
     excerpt_lines: tuple  # inclusive, 1-based range of `apply`
-    excerpt: str = field(repr=False)
+    excerpt: str = field(default="", repr=False)
+
+    @property
+    def featured_lines(self):
+        """The name Studies 02 and 03, and every manifest, use for `excerpt_lines`."""
+        return self.excerpt_lines
 
     @property
     def path(self):
@@ -34,11 +41,12 @@ class Edit:
     def apply(self, ctx):
         """Import the module inside Blender and layer it over the base world."""
         # A module name may not start with a digit in an import statement.
-        return importlib.import_module(f"worlds.votive_dew.edits.{self.id}").apply(ctx)
+        module = ".".join(self.source.relative_to(ROOT).with_suffix("").parts)
+        return importlib.import_module(module).apply(ctx)
 
 
 def _read(path):
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     meta, span = {}, None
     for node in ast.parse(text).body:
         if isinstance(node, ast.Assign) and node.targets[0].id in ("LABEL", "PROMPT", "DESCRIPTION"):
@@ -49,17 +57,72 @@ def _read(path):
     return Edit(id=path.stem, source=path, excerpt_lines=span, excerpt=excerpt, **meta)
 
 
-def load_edits():
-    return {path.stem: _read(path) for path in sorted(EDITS_DIR.glob("[0-9][0-9]_*.py"))}
+@dataclass(frozen=True)
+class EditRegistry:
+    """The edits of one world: `worlds/<id>/edits/NN_name.py`, in order."""
+
+    world_dir: Path
+    title: str
+    tagline: str
+    default_edit: str
+    stages: list
+    cameras: list
+
+    def load_edits(self):
+        paths = sorted((self.world_dir / "edits").glob("[0-9][0-9]_*.py"))
+        return {path.stem: _read(path) for path in paths}
+
+    def get_edit(self, edit_id):
+        edits = self.load_edits()
+        if edit_id not in edits:
+            raise ValueError(f"Unknown edit {edit_id!r}. Choose from {list(edits)}")
+        return edits[edit_id]
+
+    def build_manifest(self):
+        """Everything the showcase UI needs, derived from source and the certificate."""
+        cert = json.loads((self.world_dir / "physics" / "physics_cert.json").read_text(encoding="utf-8"))
+        checks = cert["checks"].values()
+        here = self.world_dir.relative_to(ROOT).as_posix()
+        edits = [
+            {
+                "id": edit.id,
+                "label": edit.label,
+                "prompt": edit.prompt,
+                "description": edit.description,
+                "source": edit.path,
+                "featured_lines": list(edit.featured_lines),
+            }
+            for edit in self.load_edits().values()
+        ]
+        return {
+            "id": self.world_dir.name,
+            "title": self.title,
+            "tagline": self.tagline,
+            "runner": f"{here}/build_world.py",
+            "film": {"frames": [0, cert["summary"]["n_frames"] - 1], "fps": cert["summary"]["fps"]},
+            "physics": {
+                "certificate": f"{here}/physics/physics_cert.json",
+                "all_passed": cert["all_passed"],
+                "checks_passed": sum(check["passed"] for check in checks),
+                "checks_total": len(checks),
+                "summary": cert["summary"],
+            },
+            "cameras": self.cameras,
+            "stages": self.stages,
+            "default_edit": self.default_edit,
+            "edits": edits,
+        }
+
+    def sync_manifest(self):
+        target = self.world_dir / "world.json"
+        # Unescaped, so a tagline such as `slowed 5×` stays readable in the file.
+        text = json.dumps(self.build_manifest(), indent=2, ensure_ascii=False)
+        target.write_text(text + "\n", encoding="utf-8")
+        print(f"Wrote {target.relative_to(ROOT)}")
 
 
-def get_edit(edit_id):
-    edits = load_edits()
-    if edit_id not in edits:
-        raise ValueError(f"Unknown edit {edit_id!r}. Choose from {list(edits)}")
-    return edits[edit_id]
-
-
+EDITS_DIR = ROOT / "worlds" / "votive_dew" / "edits"
+DEFAULT_EDIT = "01_dawn_mist"
 STAGES = [
     {
         "id": "scene",
@@ -101,44 +164,18 @@ CAMERAS = [
     },
 ]
 
-
-def build_manifest():
-    """Everything the showcase UI needs, derived from source and the certificate."""
-    world = ROOT / "worlds" / "votive_dew"
-    cert = json.loads((world / "physics" / "physics_cert.json").read_text())
-    checks = cert["checks"].values()
-    edits = [
-        {
-            "id": edit.id,
-            "label": edit.label,
-            "prompt": edit.prompt,
-            "description": edit.description,
-            "source": edit.path,
-            "featured_lines": list(edit.excerpt_lines),
-        }
-        for edit in load_edits().values()
-    ]
-    return {
-        "id": "votive_dew",
-        "title": "Votive Dew",
-        "tagline": "One drop leaves one leaf. 0.24 s of verified physics, seen over 3 s.",
-        "runner": "worlds/votive_dew/build_world.py",
-        "film": {"frames": [0, cert["summary"]["n_frames"] - 1], "fps": cert["summary"]["fps"]},
-        "physics": {
-            "certificate": "worlds/votive_dew/physics/physics_cert.json",
-            "all_passed": cert["all_passed"],
-            "checks_passed": sum(check["passed"] for check in checks),
-            "checks_total": len(checks),
-            "summary": cert["summary"],
-        },
-        "cameras": CAMERAS,
-        "stages": STAGES,
-        "default_edit": DEFAULT_EDIT,
-        "edits": edits,
-    }
+VOTIVE_DEW = EditRegistry(
+    world_dir=ROOT / "worlds" / "votive_dew",
+    title="Votive Dew",
+    tagline="One drop leaves one leaf. 0.24 s of verified physics, seen over 3 s.",
+    default_edit=DEFAULT_EDIT,
+    stages=STAGES,
+    cameras=CAMERAS,
+)
+load_edits = VOTIVE_DEW.load_edits
+get_edit = VOTIVE_DEW.get_edit
+build_manifest = VOTIVE_DEW.build_manifest
 
 
 if __name__ == "__main__":
-    target = ROOT / "worlds" / "votive_dew" / "world.json"
-    target.write_text(json.dumps(build_manifest(), indent=2) + "\n")
-    print(f"Wrote {target.relative_to(ROOT)}")
+    VOTIVE_DEW.sync_manifest()

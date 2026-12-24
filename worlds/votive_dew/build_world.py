@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
 
 import bpy
 
-from engine.cycles_setup import configure_cycles_metal
+from engine.cycles_setup import configure_cycles_metal, parse_frames, render_sequence
 from engine.edit_stack import DEFAULT_EDIT, get_edit, load_edits
 from engine.stage_runner import STAGES, apply_stage
 from worlds.votive_dew.camera.rig import VIEWS, build_camera
@@ -76,17 +76,6 @@ def build_world(edit=DEFAULT_EDIT, stage="film", camera="hero"):
     return ctx
 
 
-def parse_frames(text):
-    """`38`, `0,38,45` or the inclusive range `0-71`, in any combination."""
-    frames = []
-    for part in text.split(","):
-        lo, _, hi = part.partition("-")
-        frames.extend(range(int(lo), int(hi or lo) + 1))
-    if not frames or min(frames) < 0 or max(frames) > 71:
-        raise argparse.ArgumentTypeError("frames must lie in 0-71")
-    return frames
-
-
 def parse_args(argv):
     parser = argparse.ArgumentParser(prog="build_world.py", description=__doc__.splitlines()[0])
     parser.add_argument("--edit", choices=list(load_edits()), default=DEFAULT_EDIT)
@@ -110,19 +99,8 @@ def main(argv):
     scene = bpy.context.scene
     device = configure_cycles_metal(scene, args.samples, args.width, args.height)
     ctx = build_world(args.edit, args.stage, args.camera)
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.use_persistent_data = len(args.frames) > 1
     print(f"[votive] {args.edit}/{args.stage}/{args.camera} built in {perf_counter() - start:.2f}s", device)
-    single = len(args.frames) == 1 and args.out and args.out.suffix.lower() == ".png"
-    for index in args.frames:
-        start = perf_counter()
-        ctx.set_frame(index)
-        if args.out:
-            target = args.out if single else args.out / f"frame_{index:04d}.png"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            scene.render.filepath = str(target.resolve())
-            bpy.ops.render.render(write_still=True)
-            print(f"[votive] frame {index} -> {target} in {perf_counter() - start:.2f}s", flush=True)
+    render_sequence(scene, ctx, args.frames, args.out, tag="votive")
     if args.save_blend:
         args.save_blend.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(args.save_blend.resolve()))

@@ -9,63 +9,12 @@ swim, because the blade deforms by moving vertices.
 import bpy
 import numpy as np
 
+from engine import shader_graph
 from ..geometry.leaf import _venation, _width
 
-NodeSocket = bpy.types.NodeSocket
 
-
-class Graph:
-    """Terse node building. An unknown socket name raises immediately."""
-
-    def __init__(self, tree, output="ShaderNodeOutputMaterial"):
-        self.tree = tree
-        tree.nodes.clear()
-        self.out = tree.nodes.new(output)
-
-    def add(self, kind, inputs=None, out=0, **props):
-        node = self.tree.nodes.new(f"ShaderNode{kind}")
-        for key, value in props.items():
-            setattr(node, key, value)
-        for key, value in (inputs or {}).items():
-            self.plug(self._socket(node.inputs, key), value)
-        return self._socket(node.outputs, out)
-
-    @staticmethod
-    def _socket(sockets, key):
-        if isinstance(key, int):
-            return sockets[key]
-        return next((s for s in sockets if s.identifier == key), None) or sockets[key]
-
-    def plug(self, socket, value):
-        if isinstance(value, NodeSocket):
-            self.tree.links.new(value, socket)
-        elif socket.type == "RGBA" and len(value) == 3:
-            socket.default_value = (*value, 1.0)
-        else:
-            socket.default_value = value
-
-    def attr(self, name):
-        return self.add("Attribute", attribute_name=name, out="Fac")
-
-    def math(self, operation, a, b=0.0, c=0.0, clamp=False):
-        return self.add("Math", {0: a, 1: b, 2: c}, operation=operation, use_clamp=clamp)
-
-    def span(self, x, lo, hi, to_lo=0.0, to_hi=1.0):
-        """Smoothstep x from [lo, hi] into [to_lo, to_hi]."""
-        keys = {"Value": x, "From Min": lo, "From Max": hi, "To Min": to_lo, "To Max": to_hi}
-        return self.add("MapRange", keys, interpolation_type="SMOOTHSTEP")
-
-    def mix(self, factor, a, b, blend="MIX"):
-        keys = {"Factor_Float": factor, "A_Color": a, "B_Color": b}
-        return self.add("Mix", keys, out="Result_Color", data_type="RGBA", blend_type=blend)
-
-    def noise(self, vector, scale, detail=3.0, roughness=0.55, distortion=0.0):
-        keys = dict(Vector=vector, Scale=scale, Detail=detail, Roughness=roughness)
-        return self.add("TexNoise", {**keys, "Distortion": distortion})
-
-    def bump(self, height, distance, strength=1.0, normal=None):
-        keys = {"Height": height, "Distance": distance, "Strength": strength}
-        return self.add("Bump", keys | ({"Normal": normal} if normal else {}))
+class Graph(shader_graph.Graph):
+    """The shared vocabulary, plus coordinates and veins of the hero blade."""
 
     def blade_space(self, along=8.5, across=1.6):
         """Material coordinates in BU, welded to the deforming blade."""
@@ -86,9 +35,6 @@ class Graph:
             uv = self.add("VectorMath", {0: uv, 1: slide}, operation="ADD")
         texel = self.add("TexImage", {"Vector": uv}, image=_vein_map(), extension="EXTEND")
         return tuple(self.add("SeparateColor", {"Color": texel}, out=c) for c in ("Red", "Green", "Blue"))
-
-    def surface(self, shader):
-        self.plug(self.out.inputs["Surface"], shader)
 
 
 def _vein_map(columns=2048, rows=640):
@@ -111,10 +57,64 @@ def _vein_map(columns=2048, rows=640):
 
 
 def material(name):
-    mat = bpy.data.materials.new(name)
-    if mat.node_tree is None:
-        mat.use_nodes = True
-    return mat, Graph(mat.node_tree)
+    return shader_graph.material(name, Graph)
+
+
+def bark_material(
+    name="Mossy_Bark",
+    dark=(0.012, 0.007, 0.004),
+    light=(0.115, 0.066, 0.034),
+    moss=(0.050, 0.092, 0.012),
+    moss_amount=0.75,
+    roughness=0.78,
+    metallic=0.0,
+):
+    mat, g = material(name)
+    where = g.add("TexCoord", out="Object")
+    fibre = g.noise(g.add("Mapping", {"Vector": where, "Scale": (6.0, 6.0, 1.1)}), 2.6, 8.0, 0.68, 0.6)
+    clumps = g.noise(where, 2.3, 6.0, 0.65)
+    up = g.add("SeparateXYZ", {0: g.add("NewGeometry", out="Normal")}, out="Z")
+    shade = g.span(fibre, 0.33, 0.68)
+    cover = g.span(g.math("MULTIPLY_ADD", up, 0.16, clumps), 0.47, 0.62, 0.0, moss_amount)
+    height = g.math("MULTIPLY_ADD", clumps, 0.4, fibre)
+    keys = {
+        "Base Color": g.mix(cover, g.mix(shade, dark, light), moss),
+        "Metallic": metallic,
+        "Roughness": roughness,
+        "Normal": g.bump(height, 0.10, 0.8),
+    }
+    g.surface(g.add("BsdfPrincipled", keys))
+    return mat
+
+
+def bg_leaf_material(
+    name="Forest_Leaf",
+    dark=(0.006, 0.040, 0.014),
+    light=(0.026, 0.150, 0.030),
+    through=(0.060, 0.330, 0.040),
+    translucency=0.50,
+    roughness=0.50,
+    metallic=0.0,
+    specular=0.08,
+):
+    """Out-of-focus foliage. A cheap diffuse transmission replaces SSS here.
+
+    Low `specular`: a grazing glint on a distant stem defocuses into speckles.
+    """
+    mat, g = material(name)
+    veins = g.attr("vein_mask")
+    body = g.mix(g.noise(g.blade_space(), 1.3, 3.0), dark, light)
+    body = g.mix(g.math("MULTIPLY", veins, 0.45), body, through)
+    keys = {
+        "Base Color": body,
+        "Roughness": roughness,
+        "Metallic": metallic,
+        "Specular IOR Level": specular,
+    }
+    front = g.add("BsdfPrincipled", keys)
+    back = g.add("BsdfTranslucent", {"Color": g.mix(g.math("MULTIPLY", veins, 0.6), through, light)})
+    g.surface(g.add("MixShader", {0: translucency, 1: front, 2: back}))
+    return mat
 
 
 def leaf_material(
@@ -359,63 +359,6 @@ def water_material(
         )
         body = g.add("MixShader", {0: cover, 1: body, 2: rime})
     g.surface(_clear_shadows(g, body, tint, 0.85))
-    return mat
-
-
-def bark_material(
-    name="Mossy_Bark",
-    dark=(0.012, 0.007, 0.004),
-    light=(0.115, 0.066, 0.034),
-    moss=(0.050, 0.092, 0.012),
-    moss_amount=0.75,
-    roughness=0.78,
-    metallic=0.0,
-):
-    mat, g = material(name)
-    where = g.add("TexCoord", out="Object")
-    fibre = g.noise(g.add("Mapping", {"Vector": where, "Scale": (6.0, 6.0, 1.1)}), 2.6, 8.0, 0.68, 0.6)
-    clumps = g.noise(where, 2.3, 6.0, 0.65)
-    up = g.add("SeparateXYZ", {0: g.add("NewGeometry", out="Normal")}, out="Z")
-    shade = g.span(fibre, 0.33, 0.68)
-    cover = g.span(g.math("MULTIPLY_ADD", up, 0.16, clumps), 0.47, 0.62, 0.0, moss_amount)
-    height = g.math("MULTIPLY_ADD", clumps, 0.4, fibre)
-    keys = {
-        "Base Color": g.mix(cover, g.mix(shade, dark, light), moss),
-        "Metallic": metallic,
-        "Roughness": roughness,
-        "Normal": g.bump(height, 0.10, 0.8),
-    }
-    g.surface(g.add("BsdfPrincipled", keys))
-    return mat
-
-
-def bg_leaf_material(
-    name="Forest_Leaf",
-    dark=(0.006, 0.040, 0.014),
-    light=(0.026, 0.150, 0.030),
-    through=(0.060, 0.330, 0.040),
-    translucency=0.50,
-    roughness=0.50,
-    metallic=0.0,
-    specular=0.08,
-):
-    """Out-of-focus foliage. A cheap diffuse transmission replaces SSS here.
-
-    Low `specular`: a grazing glint on a distant stem defocuses into speckles.
-    """
-    mat, g = material(name)
-    veins = g.attr("vein_mask")
-    body = g.mix(g.noise(g.blade_space(), 1.3, 3.0), dark, light)
-    body = g.mix(g.math("MULTIPLY", veins, 0.45), body, through)
-    keys = {
-        "Base Color": body,
-        "Roughness": roughness,
-        "Metallic": metallic,
-        "Specular IOR Level": specular,
-    }
-    front = g.add("BsdfPrincipled", keys)
-    back = g.add("BsdfTranslucent", {"Color": g.mix(g.math("MULTIPLY", veins, 0.6), through, light)})
-    g.surface(g.add("MixShader", {0: translucency, 1: front, 2: back}))
     return mat
 
 
