@@ -1,0 +1,362 @@
+{
+  "all_passed": true,
+  "summary": {
+    "duration_s": 3.0,
+    "fps": 24,
+    "n_frames": 72,
+    "time_scale": 1.0,
+    "substeps_per_frame": 16,
+    "total_substeps": 1152,
+    "nu": 42,
+    "nv": 10,
+    "contact_start_frame": 25,
+    "snag_lock_frame": 26,
+    "max_wrap_angle_deg": 226.12928382917957,
+    "max_strain": 0.012406196765709865,
+    "min_sdf_m": -6.2520091326234706e-09,
+    "approach_travel_m": 8.589075210816075,
+    "tail_flutter_amp_m": 0.543712091656382,
+    "mean_wind_mps": 9.330970600412336,
+    "peak_contact_force_n": 17.71990500252715,
+    "peak_capstan_ratio": 14.639983270941343
+  },
+  "fine_substeps": 1152,
+  "checks": {
+    "scene_scale": {
+      "value": 1.0,
+      "comparison": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    "time_scale": {
+      "value": 1.0,
+      "comparison": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    "fps": {
+      "value": 24.0,
+      "comparison": "==",
+      "threshold": 24.0,
+      "passed": true
+    },
+    "gravity_mps2": {
+      "value": 9.81,
+      "comparison": "==",
+      "threshold": 9.81,
+      "passed": true
+    },
+    "friction": {
+      "value": 0.68,
+      "comparison": "==",
+      "threshold": 0.68,
+      "passed": true
+    },
+    "substeps_per_frame": {
+      "value": 16.0,
+      "comparison": ">=",
+      "threshold": 16.0,
+      "passed": true
+    },
+    "areal_density_kg_m2": {
+      "value": 0.145,
+      "comparison": "==",
+      "threshold": 0.145,
+      "passed": true
+    },
+    "grid": {
+      "value": 1.0,
+      "comparison": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    "film_samples": {
+      "value": 72.0,
+      "comparison": "==",
+      "threshold": 72.0,
+      "passed": true
+    },
+    "fine_steps": {
+      "value": 1152.0,
+      "comparison": ">=",
+      "threshold": 1152.0,
+      "passed": true
+    },
+    "duration_s": {
+      "value": 3.0,
+      "comparison": "==",
+      "threshold": 3.0,
+      "passed": true
+    },
+    "frame_time_error_s": {
+      "value": 4.440892098500626e-16,
+      "comparison": "<",
+      "threshold": 1e-14,
+      "passed": true
+    },
+    "finite": {
+      "value": 1.0,
+      "comparison": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    "aero_reconstruction_n": {
+      "value": 1.0553336797680064e-16,
+      "comparison": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "momentum_residual_n": {
+      "value": 1.264851453389435e-13,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "net_internal_force_n": {
+      "value": 1.0222021314380969e-14,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "position_integral_m": {
+      "value": 3.469446951953614e-18,
+      "comparison": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "peak_acceleration_mps2": {
+      "value": 2993.086033491597,
+      "comparison": "<",
+      "threshold": 5000.0,
+      "passed": true
+    },
+    "smallest_free_node_travel_m": {
+      "value": 5.16680091501484,
+      "comparison": ">",
+      "threshold": 0.9,
+      "passed": true
+    },
+    "warp_max_strain": {
+      "value": 0.012406196765709865,
+      "comparison": "<",
+      "threshold": 0.025,
+      "passed": true
+    },
+    "weft_max_strain": {
+      "value": 0.0033649352845195324,
+      "comparison": "<",
+      "threshold": 0.025,
+      "passed": true
+    },
+    "minimum_hem_to_hem_width_m": {
+      "value": 0.22418851643728616,
+      "comparison": ">",
+      "threshold": 0.18,
+      "passed": true
+    },
+    "sdf_min_m": {
+      "value": -6.2520091326234706e-09,
+      "comparison": ">=",
+      "threshold": -0.0001,
+      "passed": true
+    },
+    "normal_unit_error": {
+      "value": 4.440892098500626e-16,
+      "comparison": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "normal_force_min_n": {
+      "value": 0.0,
+      "comparison": ">=",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "phantom_force_n": {
+      "value": 0.0,
+      "comparison": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "friction_excess_n": {
+      "value": 4.440892098500626e-16,
+      "comparison": "<",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "friction_positive_work_w": {
+      "value": 0.0,
+      "comparison": "<",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "loaded_gap_m": {
+      "value": 5.713890411838951e-06,
+      "comparison": "<",
+      "threshold": 0.001,
+      "passed": true
+    },
+    "launch_clearance_m": {
+      "value": 7.763726179152628,
+      "comparison": ">",
+      "threshold": 0.15,
+      "passed": true
+    },
+    "launch_contacts": {
+      "value": 0.0,
+      "comparison": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "launch_rightmost_x_m": {
+      "value": -7.894698886936598,
+      "comparison": "<",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "impact_frame": {
+      "value": 24.625,
+      "comparison": ">=",
+      "threshold": 20.0,
+      "passed": true
+    },
+    "impact_frame_upper": {
+      "value": 24.625,
+      "comparison": "<",
+      "threshold": 28.01,
+      "passed": true
+    },
+    "approach_travel_m": {
+      "value": 8.58907521081607,
+      "comparison": ">=",
+      "threshold": 0.9,
+      "passed": true
+    },
+    "approach_report_error_m": {
+      "value": 5.329070518200751e-15,
+      "comparison": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "sustained_horn_contacts": {
+      "value": 35.0,
+      "comparison": ">=",
+      "threshold": 10.0,
+      "passed": true
+    },
+    "minimum_frame_contacts": {
+      "value": 38.0,
+      "comparison": ">=",
+      "threshold": 10.0,
+      "passed": true
+    },
+    "median_snag_height_m": {
+      "value": 0.19823617017906156,
+      "comparison": ">=",
+      "threshold": 0.1,
+      "passed": true
+    },
+    "median_snag_height_upper_m": {
+      "value": 0.19823617017906156,
+      "comparison": "<",
+      "threshold": 0.34,
+      "passed": true
+    },
+    "max_wrap_angle_deg": {
+      "value": 226.12928382917949,
+      "comparison": ">=",
+      "threshold": 100.0,
+      "passed": true
+    },
+    "sustained_wrap_deg": {
+      "value": 176.05892635593761,
+      "comparison": ">=",
+      "threshold": 100.0,
+      "passed": true
+    },
+    "wrap_report_error_deg": {
+      "value": 8.526512829121202e-14,
+      "comparison": "<",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "tail_flutter_amp_m": {
+      "value": 0.543712091656382,
+      "comparison": ">=",
+      "threshold": 0.18,
+      "passed": true
+    },
+    "minimum_tail_x_m": {
+      "value": 0.9708392462511293,
+      "comparison": ">",
+      "threshold": 0.65,
+      "passed": true
+    },
+    "minimum_transverse_kinetic_j": {
+      "value": 0.005168272547276253,
+      "comparison": ">",
+      "threshold": 1e-06,
+      "passed": true
+    },
+    "lateral_wave_lag_s": {
+      "value": 0.05208333333333333,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "lateral_wave_lag_upper_s": {
+      "value": 0.05208333333333333,
+      "comparison": "<",
+      "threshold": 0.25,
+      "passed": true
+    },
+    "vertical_wave_lag_s": {
+      "value": 0.010416666666666666,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "vertical_wave_lag_upper_s": {
+      "value": 0.010416666666666666,
+      "comparison": "<",
+      "threshold": 0.25,
+      "passed": true
+    },
+    "trace_rounding_error_m": {
+      "value": 4.999884698278501e-07,
+      "comparison": "<",
+      "threshold": 5.01e-07,
+      "passed": true
+    },
+    "trace_mask_errors": {
+      "value": 0.0,
+      "comparison": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "trace_count_errors": {
+      "value": 0.0,
+      "comparison": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "frictionless_impact_contacts": {
+      "value": 39.0,
+      "comparison": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "frictionless_late_contacts": {
+      "value": 0.0,
+      "comparison": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "frictionless_final_gap_m": {
+      "value": 13.969354537030839,
+      "comparison": ">",
+      "threshold": 0.15,
+      "passed": true
+    }
+  }
+}

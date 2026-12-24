@@ -1,0 +1,137 @@
+{
+  "id": "provenance_scarf",
+  "title": "Provenance Scarf",
+  "tagline": "A silk scarf crosses a ridge and a horn catches it. 3 s of verified physics, in real time.",
+  "runner": "worlds/provenance_scarf/build_world.py",
+  "film": {
+    "frames": [
+      0,
+      71
+    ],
+    "fps": 24
+  },
+  "physics": {
+    "certificate": "worlds/provenance_scarf/physics/physics_cert.json",
+    "all_passed": true,
+    "checks_passed": 56,
+    "checks_total": 56,
+    "summary": {
+      "duration_s": 3.0,
+      "fps": 24,
+      "n_frames": 72,
+      "time_scale": 1.0,
+      "substeps_per_frame": 16,
+      "total_substeps": 1152,
+      "nu": 42,
+      "nv": 10,
+      "contact_start_frame": 25,
+      "snag_lock_frame": 26,
+      "max_wrap_angle_deg": 226.12928382917957,
+      "max_strain": 0.012406196765709865,
+      "min_sdf_m": -6.2520091326234706e-09,
+      "approach_travel_m": 8.589075210816075,
+      "tail_flutter_amp_m": 0.543712091656382,
+      "mean_wind_mps": 9.330970600412336,
+      "peak_contact_force_n": 17.71990500252715,
+      "peak_capstan_ratio": 14.639983270941343
+    }
+  },
+  "cameras": [
+    {
+      "id": "hero",
+      "label": "Hero",
+      "lens_mm": 60,
+      "held_out": false,
+      "description": "Tracking move: trucks beside the scarf at wind speed, then settles as the horn takes it."
+    },
+    {
+      "id": "top_iso",
+      "label": "Top Iso",
+      "lens_mm": null,
+      "held_out": true,
+      "description": "Orthographic, 40 degrees down. The whole wrap around the horn, with no perspective."
+    },
+    {
+      "id": "close_snag",
+      "label": "Close Snag",
+      "lens_mm": 100,
+      "held_out": true,
+      "description": "Locked close-up on the ribbed horn, the riveted collar and the silk pressed between them."
+    }
+  ],
+  "stages": [
+    {
+      "id": "scene",
+      "label": "Scene",
+      "description": "Matte clay under the solver's own 42 x 10 grid. Topology and physics only."
+    },
+    {
+      "id": "materials",
+      "label": "Materials",
+      "description": "Charcoal studio. Silk, keratin and bronze in isolation."
+    },
+    {
+      "id": "film",
+      "label": "Film",
+      "description": "Full mountain light, aerial haze, drifting motes, shallow focus and AgX."
+    }
+  ],
+  "default_edit": "01_alpine_dusk",
+  "edits": [
+    {
+      "id": "01_alpine_dusk",
+      "label": "Alpine Dusk",
+      "prompt": "Open on golden hour above the treeline. A crimson and gold ikat scarf crosses the ridge on the wind, and an old ibex horn catches it against the sun.",
+      "description": "Low sun burning through madder silk, violet ranges and a gold horizon.",
+      "source": "worlds/provenance_scarf/edits/01_alpine_dusk.py",
+      "featured_lines": [
+        15,
+        36
+      ]
+    },
+    {
+      "id": "02_indigo_monsoon",
+      "label": "Indigo Monsoon",
+      "prompt": "Bring the monsoon over the ridge. Make the scarf hand-dyed indigo batik, soaked until it shines, with cold slate light and rain driving across the frame.",
+      "description": "Wax-resist indigo linen under a glossy film of water, slate light and slanting rain.",
+      "source": "worlds/provenance_scarf/edits/02_indigo_monsoon.py",
+      "featured_lines": [
+        16,
+        78
+      ]
+    },
+    {
+      "id": "03_saffron_sandstorm",
+      "label": "Saffron Sandstorm",
+      "prompt": "Turn it into a sandstorm. Burnt saffron desert cloth, a low amber sun blazing through airborne dust, and sand packed into every groove of the horn.",
+      "description": "Saffron and rust cloth, a sun drowned in golden dust, and a sand-blasted horn.",
+      "source": "worlds/provenance_scarf/edits/03_saffron_sandstorm.py",
+      "featured_lines": [
+        16,
+        85
+      ]
+    },
+    {
+      "id": "04_rime_blizzard",
+      "label": "Rime Blizzard",
+      "prompt": "Freeze the ridge. Glacial herringbone wool, rime needles grown on the windward side of the horn and post, arctic twilight, and snow blowing flat across the shot.",
+      "description": "Ice-blue and silver wool, needles of rime facing the wind, and a horizontal blizzard.",
+      "source": "worlds/provenance_scarf/edits/04_rime_blizzard.py",
+      "featured_lines": [
+        16,
+        61
+      ]
+    },
+    {
+      "id": "05_gilded_chainmail",
+      "label": "Gilded Chainmail",
+      "prompt": "Forge it. Turn the scarf into interlocking gilt and blued-steel chainmail with a chased gold border, catching on a horn of engraved obsidian and brass.",
+      "description": "Open 4-in-1 mail in brushed gold and blued steel on an engraved obsidian horn.",
+      "source": "worlds/provenance_scarf/edits/05_gilded_chainmail.py",
+      "featured_lines": [
+        15,
+        79
+      ]
+    }
+  ]
+}
