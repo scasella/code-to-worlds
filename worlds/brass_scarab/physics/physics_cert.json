@@ -1,0 +1,521 @@
+{
+  "all_passed": true,
+  "summary": {
+    "fps": 24,
+    "n_frames": 72,
+    "substeps_per_frame": 20,
+    "total_substeps": 1440,
+    "dt_sub_s": 0.002083333333,
+    "duration_phys_s": 3.0,
+    "duration_film_s": 3.0,
+    "scene_scale": 100.0,
+    "time_scale": 1.0,
+    "g": 9.81,
+    "mu": 0.65,
+    "h_step_m": 0.006,
+    "mass_kg": 0.04121824176,
+    "body_mass_kg": 0.02987116947,
+    "n_links": 19,
+    "dof": 24,
+    "start_com_m": [
+      -0.0418807356,
+      2.685005213e-10,
+      0.01655477621
+    ],
+    "final_com_m": [
+      0.07968108968,
+      -1.589687054e-06,
+      0.02255384347
+    ],
+    "travel_m": 0.1215618253,
+    "peak_advance_m": 0.1216393983,
+    "body_climb_m": 0.006000146715,
+    "com_climb_m": 0.005999067259,
+    "peak_pitch_deg": 6.843347744,
+    "min_swing_peak_m": 0.01019584373,
+    "min_foot_clearance_m": -9.946403077e-13,
+    "max_stance_slip_m": 3.057888539e-05,
+    "mean_stance_slip_m": 1.939394216e-05,
+    "max_loaded_pad_path_m": 0.0002289026775,
+    "max_antenna_deflection_m": 0.001744908858,
+    "max_joint_torque_nm": 0.005163688798,
+    "max_root_force_n": 0.0,
+    "max_root_torque_nm": 0.0,
+    "tripod_transfers": 11
+  },
+  "ablation": {
+    "fps": 24,
+    "n_frames": 72,
+    "substeps_per_frame": 20,
+    "total_substeps": 1440,
+    "dt_sub_s": 0.002083333333,
+    "duration_phys_s": 3.0,
+    "duration_film_s": 3.0,
+    "scene_scale": 100.0,
+    "time_scale": 1.0,
+    "g": 9.81,
+    "mu": 0.02,
+    "h_step_m": 0.006,
+    "mass_kg": 0.04121824176,
+    "body_mass_kg": 0.02987116947,
+    "n_links": 19,
+    "dof": 24,
+    "start_com_m": [
+      -0.0418807356,
+      2.685005213e-10,
+      0.01655477621
+    ],
+    "final_com_m": [
+      -0.0378875683,
+      0.0001901127818,
+      0.0168614546
+    ],
+    "travel_m": 0.003993167299,
+    "peak_advance_m": 0.007654575492,
+    "body_climb_m": 0.0002975531034,
+    "com_climb_m": 0.0003066783873,
+    "peak_pitch_deg": 0.5832169569,
+    "min_swing_peak_m": 0.01019604038,
+    "min_foot_clearance_m": -9.975183708e-13,
+    "max_stance_slip_m": 0.004500593275,
+    "mean_stance_slip_m": 0.001227474006,
+    "max_loaded_pad_path_m": 0.004431412879,
+    "max_antenna_deflection_m": 0.0009239410446,
+    "max_joint_torque_nm": 0.004834743326,
+    "max_root_force_n": 0.0,
+    "max_root_torque_nm": 0.0,
+    "travel_ratio": 0.032848859328537906,
+    "slip_ratio": 63.29161940740779
+  },
+  "fine_substeps": 1440,
+  "checks": {
+    "fps": {
+      "value": 24,
+      "op": "==",
+      "threshold": 24,
+      "passed": true
+    },
+    "n_frames": {
+      "value": 72,
+      "op": "==",
+      "threshold": 72,
+      "passed": true
+    },
+    "g": {
+      "value": 9.81,
+      "op": "==",
+      "threshold": 9.81,
+      "passed": true
+    },
+    "time_scale": {
+      "value": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    "h_step": {
+      "value": 0.006,
+      "op": "==",
+      "threshold": 0.006,
+      "passed": true
+    },
+    "mu": {
+      "value": 0.65,
+      "op": "==",
+      "threshold": 0.65,
+      "passed": true
+    },
+    "tau_max": {
+      "value": 0.035,
+      "op": "==",
+      "threshold": 0.035,
+      "passed": true
+    },
+    "solve_within_15_s": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "scene_scale": {
+      "value": 100.0,
+      "op": "==",
+      "threshold": 100.0,
+      "passed": true
+    },
+    "terrain_rise_m": {
+      "value": 0.006,
+      "op": "==",
+      "threshold": 0.006,
+      "passed": true
+    },
+    "substeps": {
+      "value": 1440,
+      "op": ">=",
+      "threshold": 1440,
+      "passed": true
+    },
+    "dt_sub_s": {
+      "value": 0.0020833333333333333,
+      "op": "<=",
+      "threshold": 0.0020833333333333333,
+      "passed": true
+    },
+    "duration_phys_s": {
+      "value": 3.0,
+      "op": "==",
+      "threshold": 3.0,
+      "passed": true
+    },
+    "rigid_links": {
+      "value": 19,
+      "op": "==",
+      "threshold": 19,
+      "passed": true
+    },
+    "body_mass_error_kg": {
+      "value": 0.00012883052921355137,
+      "op": "<",
+      "threshold": 0.001,
+      "passed": true
+    },
+    "total_mass_error_kg": {
+      "value": 0.000781758235230072,
+      "op": "<",
+      "threshold": 0.001,
+      "passed": true
+    },
+    "body_length_error_m": {
+      "value": 0.0012628963702915469,
+      "op": "<",
+      "threshold": 0.002,
+      "passed": true
+    },
+    "min_volume_m3": {
+      "value": 7.125834659783163e-08,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "min_inertia_kg_m2": {
+      "value": 4.0128291472301453e-10,
+      "op": ">",
+      "threshold": 0,
+      "passed": true
+    },
+    "rnea_vs_differentiated_motion": {
+      "value": 1.0237221226977455e-13,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "crba_vs_kinetic_energy": {
+      "value": 4.573977915173222e-20,
+      "op": "<",
+      "threshold": 1e-13,
+      "passed": true
+    },
+    "max_root_force_n": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "max_root_torque_nm": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "max_joint_torque_nm": {
+      "value": 0.005163688798039242,
+      "op": "<=",
+      "threshold": 0.035,
+      "passed": true
+    },
+    "max_eom_residual": {
+      "value": 5.421010862427522e-19,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "max_linear_momentum_error_ns": {
+      "value": 2.5860042115851427e-18,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "max_angular_momentum_error_nms": {
+      "value": 2.2982903448724282e-20,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "min_normal_impulse_ns": {
+      "value": 0.0,
+      "op": ">=",
+      "threshold": 0,
+      "passed": true
+    },
+    "max_cone_excess_ns": {
+      "value": 5.169878828456423e-26,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "max_loaded_gap_m": {
+      "value": 5.979376629244859e-10,
+      "op": "<=",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "phantom_force_n": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "normal_complementarity_j": {
+      "value": 2.0173935072495516e-15,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "min_foot_clearance_m": {
+      "value": -9.946403077047652e-13,
+      "op": ">=",
+      "threshold": -5e-05,
+      "passed": true
+    },
+    "initial_rest_mps": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "initial_loaded_feet": {
+      "value": 6,
+      "op": "==",
+      "threshold": 6,
+      "passed": true
+    },
+    "initial_terrace_m": {
+      "value": 2.0996636957266007e-37,
+      "op": "<",
+      "threshold": 1e-06,
+      "passed": true
+    },
+    "start_com_error_m": {
+      "value": 0.00011926439976493036,
+      "op": "<",
+      "threshold": 0.003,
+      "passed": true
+    },
+    "final_com_x_m": {
+      "value": 0.07968108967582165,
+      "op": ">=",
+      "threshold": 0.068,
+      "passed": true
+    },
+    "travel_m": {
+      "value": 0.12156182527605672,
+      "op": ">=",
+      "threshold": 0.11,
+      "passed": true
+    },
+    "min_frame_advance_m": {
+      "value": 0.0,
+      "op": ">=",
+      "threshold": -1e-12,
+      "passed": true
+    },
+    "climb_error_m": {
+      "value": 1.4671519410307254e-07,
+      "op": "<=",
+      "threshold": 0.0005,
+      "passed": true
+    },
+    "final_terrace_min_m": {
+      "value": 0.0060000000000509715,
+      "op": ">=",
+      "threshold": 0.0058,
+      "passed": true
+    },
+    "final_loaded_feet": {
+      "value": 6,
+      "op": "==",
+      "threshold": 6,
+      "passed": true
+    },
+    "all_planted_upper_before_f71": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "max_stance_slip_m": {
+      "value": 3.0578885394087586e-05,
+      "op": "<",
+      "threshold": 0.0005,
+      "passed": true
+    },
+    "max_loaded_pad_path_m": {
+      "value": 0.00022890267754012715,
+      "op": "<",
+      "threshold": 0.0005,
+      "passed": true
+    },
+    "alternating_landed_tripods": {
+      "value": 11,
+      "op": ">=",
+      "threshold": 3,
+      "passed": true
+    },
+    "missed_or_repeated_tripods": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "min_swing_peak_m": {
+      "value": 0.010195843729054814,
+      "op": ">=",
+      "threshold": 0.01,
+      "passed": true
+    },
+    "min_film_swing_peak_m": {
+      "value": 0.010195843729054814,
+      "op": ">=",
+      "threshold": 0.01,
+      "passed": true
+    },
+    "peak_pitch_deg": {
+      "value": 6.843347744,
+      "op": ">=",
+      "threshold": 4.0,
+      "passed": true
+    },
+    "passive_tip_motion_m": {
+      "value": 0.001744908858,
+      "op": ">=",
+      "threshold": 0.001,
+      "passed": true
+    },
+    "phases": {
+      "value": [
+        "lower_stride",
+        "step_ascent",
+        "upper_stride"
+      ],
+      "op": "==",
+      "threshold": [
+        "lower_stride",
+        "step_ascent",
+        "upper_stride"
+      ],
+      "passed": true
+    },
+    "frames": {
+      "value": 72,
+      "op": "==",
+      "threshold": 72,
+      "passed": true
+    },
+    "trace_bytes": {
+      "value": 346383,
+      "op": "<",
+      "threshold": 2500000,
+      "passed": true
+    },
+    "ice_max_root_force_n": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "ice_max_root_torque_nm": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "ice_max_joint_torque_nm": {
+      "value": 0.004834743325955054,
+      "op": "<=",
+      "threshold": 0.035,
+      "passed": true
+    },
+    "ice_max_eom_residual": {
+      "value": 6.505213034913027e-19,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "ice_max_linear_momentum_error_ns": {
+      "value": 9.773535556957954e-19,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "ice_max_angular_momentum_error_nms": {
+      "value": 2.180378906649185e-20,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "ice_min_normal_impulse_ns": {
+      "value": 0.0,
+      "op": ">=",
+      "threshold": 0,
+      "passed": true
+    },
+    "ice_max_cone_excess_ns": {
+      "value": 1.6940658945086007e-21,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "ice_max_loaded_gap_m": {
+      "value": 9.997369392407782e-13,
+      "op": "<=",
+      "threshold": 1e-09,
+      "passed": true
+    },
+    "ice_phantom_force_n": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "ice_normal_complementarity_j": {
+      "value": 8.60366074012405e-14,
+      "op": "<",
+      "threshold": 1e-10,
+      "passed": true
+    },
+    "ice_min_foot_clearance_m": {
+      "value": -9.97518370819619e-13,
+      "op": ">=",
+      "threshold": -5e-05,
+      "passed": true
+    },
+    "ice_travel_ratio": {
+      "value": 0.032848859328537906,
+      "op": "<",
+      "threshold": 0.15,
+      "passed": true
+    },
+    "ice_peak_advance_ratio": {
+      "value": 0.06296857975856669,
+      "op": "<",
+      "threshold": 0.15,
+      "passed": true
+    },
+    "ice_slip_ratio": {
+      "value": 63.29161940740779,
+      "op": ">",
+      "threshold": 10.0,
+      "passed": true
+    }
+  }
+}
