@@ -1,0 +1,151 @@
+{
+  "id": "flume_buoy",
+  "title": "Flume Buoy",
+  "tagline": "A rising brass sluice unleashes a 3D bore wave that lifts, pitches, and surges past a free-floating cedar-and-brass buoy inside a narrow optical wave flume. 0.30 s of two-way particle fluid–solid coupling, slowed 10×.",
+  "runner": "worlds/flume_buoy/build_world.py",
+  "film": {
+    "frames": [
+      0,
+      71
+    ],
+    "fps": 24
+  },
+  "physics": {
+    "certificate": "worlds/flume_buoy/physics/physics_cert.json",
+    "all_passed": true,
+    "checks_passed": 67,
+    "checks_total": 67,
+    "summary": {
+      "n_fluid": 3328,
+      "n_boundary": 452,
+      "rebuilds": 252,
+      "heave_m": 0.018385352503697674,
+      "surge_m": 0.032804745314835744,
+      "peak_pitch_deg": 56.779325919346135,
+      "peak_roll_deg": 2.2083899794862285,
+      "min_keel_z_m": 0.007630760883619024,
+      "final_keel_z_m": 0.023055101152889477,
+      "min_wall_clearance_m": 0.0012495341569121327,
+      "min_buoy_sdf_m": 0.0011980748117352059,
+      "bore_crest_m": 0.04352983860740703,
+      "solve_s": 8.33687529200688,
+      "warm_steps": 150,
+      "total_substeps": 1440,
+      "submerged_fraction_bounds": [
+        [
+          0.5025937628273333,
+          0.5082018123945593
+        ],
+        [
+          0.49944692778200145,
+          0.5049488757501864
+        ],
+        [
+          0.4919101693109891,
+          0.4978473421459509
+        ]
+      ],
+      "neighbor_comparisons": 252,
+      "max_force_error_n": 7.760949074445342e-18,
+      "max_torque_error_nm": 6.801695086268902e-20
+    }
+  },
+  "cameras": [
+    {
+      "id": "hero",
+      "label": "Hero",
+      "lens_mm": 85,
+      "held_out": false,
+      "description": "Tracking dolly along the glass, cruising below the slowest step of the bore so that wave and buoy always gain on the frame."
+    },
+    {
+      "id": "side90_flume",
+      "label": "Side 90 Flume",
+      "lens_mm": null,
+      "held_out": true,
+      "description": "Locked orthographic, square to the front glass. Wave profile, draft and the etched millimetre scale."
+    },
+    {
+      "id": "top_ortho",
+      "label": "Top Ortho",
+      "lens_mm": null,
+      "held_out": true,
+      "description": "Locked orthographic, straight down the open channel. Cross-channel slosh, roll and wall clearance."
+    }
+  ],
+  "stages": [
+    {
+      "id": "scene",
+      "label": "Scene",
+      "description": "Matte clay, a wire on the free surface and all 3,328 certified particles, coloured by speed. Amber marks the level at which still water would carry the buoy."
+    },
+    {
+      "id": "materials",
+      "label": "Materials",
+      "description": "Charcoal studio. Liquid, borosilicate, timber and brass in isolation under neutral panels."
+    },
+    {
+      "id": "film",
+      "label": "Film",
+      "description": "Full light, a glowing wall behind the water, macro depth of field and AgX."
+    }
+  ],
+  "default_edit": "01_marine_glass",
+  "edits": [
+    {
+      "id": "01_marine_glass",
+      "label": "Marine Glass",
+      "prompt": "Open on a narrow glass wave tank in a sunlit museum. A brass sluice lifts, a wall of clear turquoise water runs down the channel, and it picks up a varnished red-cedar sounding buoy with its lamp lit.",
+      "description": "Turquoise-emerald mineral water, varnished red cedar and satin brass against a glowing slatted wall.",
+      "source": "worlds/flume_buoy/edits/01_marine_glass.py",
+      "featured_lines": [
+        17,
+        39
+      ]
+    },
+    {
+      "id": "02_amber_botanical",
+      "label": "Amber Botanical",
+      "prompt": "Drain the water and fill the tank with golden olive oil. Put the last hour of sun behind it, make the buoy dark figured walnut and hammered copper, and stand everything on warm limestone.",
+      "description": "Backlit golden oil at IOR 1.47 around a walnut and hammered-copper float, on a limestone bench.",
+      "source": "worlds/flume_buoy/edits/02_amber_botanical.py",
+      "featured_lines": [
+        17,
+        79
+      ]
+    },
+    {
+      "id": "03_liquid_mercury",
+      "label": "Liquid Mercury",
+      "prompt": "Fill the flume with mercury. I want a mirror that moves. Make the buoy a barometer float in heat-blued steel with a ruby for its lamp, and put it all in a cold dark precision laboratory.",
+      "description": "Opaque mirror-bright quicksilver past a blued-steel, ruby-jewelled float in a dark-slate laboratory.",
+      "source": "worlds/flume_buoy/edits/03_liquid_mercury.py",
+      "featured_lines": [
+        17,
+        80
+      ]
+    },
+    {
+      "id": "04_bioluminescent_surge",
+      "label": "Bioluminescent Surge",
+      "prompt": "Make it midnight on a warm sea. The water is indigo and almost black until the bore tears through it, and then it glows electric cyan wherever it shears. Weathered oak, tarnished bronze, a little moonlight.",
+      "description": "Indigo sea water whose certified vorticity and speed light it cyan, around dark oak under the moon.",
+      "source": "worlds/flume_buoy/edits/04_bioluminescent_surge.py",
+      "featured_lines": [
+        17,
+        81
+      ]
+    },
+    {
+      "id": "05_glacial_melt",
+      "label": "Glacial Melt",
+      "prompt": "Take it to the Arctic. Pale blue meltwater, a sun that never clears the horizon, and hoarfrost growing from the cold brass and along the rim of the glass. Paint the buoy signal red. Let mist drift behind.",
+      "description": "Pale cerulean meltwater in low polar sun, with 3D hoarfrost on every cold bezel and mist behind.",
+      "source": "worlds/flume_buoy/edits/05_glacial_melt.py",
+      "featured_lines": [
+        20,
+        89
+      ]
+    }
+  ]
+}
