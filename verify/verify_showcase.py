@@ -1,12 +1,12 @@
-"""Drive all four studies of the showcase in headless Chrome and check that everything works.
+"""Drive all five studies of the showcase in headless Chrome and check that everything works.
 
 That includes every picture and clip being shown whole and in its own proportions on desktop,
-tablet and phone, and the hero cameras of Studies 03 and 04 never making their subject drift
+tablet and phone, and the hero cameras of Studies 03, 04 and 05 never making their subject drift
 backward.
 
 python3 verify/verify_showcase.py                  # strict, run after the render batch
 python3 verify/verify_showcase.py --allow-pending  # tolerate media still being rendered
-python3 verify/verify_showcase.py --only 04        # only the parts named like this
+python3 verify/verify_showcase.py --only 05        # only the parts named like this
 python3 verify/verify_showcase.py --no-gpu         # leave the GPU to a render in progress
 python3 verify/verify_showcase.py --sync           # refresh the code and data in the page
 
@@ -376,6 +376,99 @@ SCARAB_EXCERPTS = {
         ("apply_stage", "One built world, three passes", None, None, {}),
     ],
 }
+ALWAYS = (0, 1, 2, 3)
+FLUME_EXCERPTS = {
+    "physics/solver.py": [
+        ("sluice_gate_z", "The gate rises 48 mm in 34 ms, then stays up", None, None, {0: WHOLE, 1: WHOLE}),
+        ("_fill", "Two columns of water, one with a buoy already in it", None, None, {0: WHOLE}),
+        (
+            "forces",
+            "Crowding sets the pressure, and pressure pushes water and buoy apart",
+            "wall, normal, drag = ",
+            "return force, transport",
+            {
+                0: [("rho = (", "pr = pressure")],
+                1: [("rho = (", "pr = pressure"), ("pf = coeff", ")")],
+                2: [("rel = self.v", "pair = m * psi"), ("fluid = np.stack", "force = ff")],
+                3: [("rel = self.v", "pair = m * psi"), ("fluid = np.stack", "force = ff")],
+            },
+        ),
+        (
+            "_simulate",
+            "Whatever the buoy does to the water, the water does to the buoy",
+            "F = body.sum(1)",
+            "couple = np.linalg.norm",
+            {0: [("F = body", "acc = gravity")]} | {phase: WHOLE for phase in (2, 3)},
+        ),
+        ("_advance", "The buoy turns freely, one small rotation at a time", None, None, {2: WHOLE, 3: WHOLE}),
+        (
+            "walls",
+            "Glass and gate, as a mirror image of the water",
+            "a = np.abs(x - GATE)",
+            "return k * self.R",
+            {1: [("a = np.abs", "r = np.sqrt")], 3: WHOLE},
+        ),
+        ("_mass", "A heavy shoe on a light hull, which is what rights it", None, None, {3: WHOLE}),
+        ("_pairs", "Each pair of neighbors is listed once, so no push goes unanswered", None, None, {}),
+        ("_contact", "A stop at the glass and the bed. This run never needs it", None, None, {}),
+    ],
+    "geometry/fluid.py": [
+        (
+            "_field",
+            "Particles to one smooth skin, trimmed clear of glass, gate and hull",
+            "# The last submerged ring",
+            "return field",
+            {phase: WHOLE for phase in ALWAYS},
+        ),
+        ("_loops", "Marching cubes that cannot leave a hole", None, None, {}),
+        ("_smooth", "Smoothed, with the lost volume put back", "target = _volume", "return v", {}),
+        (
+            "reconstruct",
+            "Speed, vorticity and crests, read off the particles",
+            "speed = np.linalg.norm",
+            'fields["rest"]',
+            {phase: WHOLE for phase in (1, 2, 3)},
+        ),
+    ],
+    "geometry/buoy.py": [
+        ("_clinker", "Cedar boards, each lapped over the one below", None, "courses(0.70, 5.30)", {}),
+        ("_belt", "A turned collar held by 48 rivets", "# Turn one domed rivet", None, {}),
+        ("build_buoy", "Eight prism steps for the lamp", "# Fresnel prism steps", "lens.turn", {}),
+        ("update_buoy", "The trace moves three rigid parts", None, None, {phase: WHOLE for phase in ALWAYS}),
+    ],
+    "materials/shaders.py": [
+        ("_absorb", "Deeper water is darker, by the length of each ray", None, None, {}),
+        (
+            "liquid_material",
+            "Foam and glow placed by the solver's speed and vorticity",
+            "if foam:",
+            'mat.cycles.emission_sampling = "NONE"',
+            {phase: [("# Bubbles ride", "froth = g.times")] for phase in (1, 2)},
+        ),
+        ("_caustics", "Bright threads that drift in physical time", None, None, {}),
+        ("timber_material", "Every board sawn from another part of the tree", "strake = g.math", "tone = g.gain(tone, g.span(luck", {}),
+        ("mercury_material", "A mirror kept as flat as the glass it leans on", "# Metal pressed", 'normal = g.add("VectorMath"', {}),
+        ("_hoar", "Frost takes the edges first, for edit 05", None, None, {}),
+    ],
+    "lighting/rig.py": [
+        ("film_rig", "Skylight, sun, rim and one lamp in the lantern", None, "_mist(ctx, look)", {}),
+        ("lantern", "A lamp that rides with the buoy", None, None, {phase: WHOLE for phase in ALWAYS}),
+        ("_screen", "A lit screen for mercury to mirror", None, None, {}),
+        ("_mist", "Cold air behind the tank, for edit 05", None, None, {}),
+    ],
+    "stages.py": [
+        (
+            "_still_waterline",
+            "The level at which still water would carry the buoy",
+            None,
+            None,
+            {phase: [("def follow", "ctx.scene[LEVEL]")] for phase in ALWAYS},
+        ),
+        ("_particle", "Every certified particle, colored by its speed", None, None, {phase: WHOLE for phase in ALWAYS}),
+        ("_shell", "The water's surface as its own wire", None, None, {phase: WHOLE for phase in ALWAYS}),
+        ("apply_stage", "One built world, three passes", None, None, {}),
+    ],
+}
 
 
 def _find(lines, text, start, stop):
@@ -491,6 +584,16 @@ def scarab_trace(world, frames, cert):
         "travel": [round(1000 * (f["com_m"][0] - x0), 1) + 0.0 for f in frames],
         "climb": [round(1000 * (f["body_com_m"][2] - z0), 2) + 0.0 for f in frames],
         "feet": [sum(foot["normal_n"] > LOADED_N for foot in f["feet"]) for f in frames],
+    }
+
+
+def flume_trace(world, frames, cert):
+    """Phase starts and the three gauges of Study 05. A positive pitch leans the lamp the way the wave runs."""
+    (x0, _, z0), poses = frames[0]["pos_m"], [f["pos_m"] for f in frames]
+    return [next(f["frame"] for f in frames if f["phase"] == name) for name in cert["checks"]["phases"]["value"]], {
+        "heave": [round(1000 * (z - z0), 1) + 0.0 for _, _, z in poses],
+        "surge": [round(1000 * (x - x0), 1) + 0.0 for x, _, _ in poses],
+        "pitch": [round(f["pitch_deg"], 1) + 0.0 for f in frames],
     }
 
 
@@ -616,12 +719,12 @@ def celadon_claims(study, value, facts):
     }
 
 
-def scarab_overlap_tests():
-    """How many mesh pairs the Blender audit tests. It fails unless it ran them all and none overlap."""
-    source = (ROOT / "verify" / "verify_scarab_geometry.py").read_text()
-    groups = re.search(r"assert tests\.tolist\(\) == \[([^\]]+)\]", source)[1]
-    if "assert not overlaps.any()" not in source:
-        raise ValueError("verify_scarab_geometry.py no longer insists on zero overlaps")
+def overlap_tests(script, counted, insists):
+    """How many mesh pairs a Blender audit tests. It fails unless it ran them all and none overlap."""
+    source = (ROOT / "verify" / script).read_text()
+    groups = re.search(re.escape(counted) + r" == \[([^\]]+)\]", source)[1]
+    if insists not in source:
+        raise ValueError(f"{script} no longer insists on zero overlaps")
     return sum(prod(map(int, group.split("*"))) for group in groups.split(","))
 
 
@@ -629,7 +732,7 @@ def scarab_claims(study, value, facts):
     trace, ice = json.loads((study.world / "physics" / "physics_trace.json").read_text()), study.cert["ablation"]
     feet = {f["leg"]: f for f in trace["frames"][study.still]["feet"]}
     root, slip = f"{value('max_root_force_n'):.1f} N", f"{1000 * value('max_stance_slip_m'):.3f} mm"
-    share, tests = f"{100 * value('ice_travel_ratio'):.2f}%", f"{scarab_overlap_tests():,}"
+    share, tests = f"{100 * value('ice_travel_ratio'):.2f}%", f"{overlap_tests('verify_scarab_geometry.py', 'assert tests.tolist()', 'assert not overlaps.any()'):,}"
     steps, count = f"{facts['total_substeps']:,}", len(study.cert["checks"])
     mu, slick = f"μ = {facts['mu']:g}", f"μ = {ice['mu']:g}"
     walked, slid = f"{1000 * facts['travel_m']:.1f} mm", f"{1000 * ice['travel_m']:.2f} mm"
@@ -681,8 +784,79 @@ def scarab_claims(study, value, facts):
     }
 
 
+def flume_claims(study, value, facts):
+    trace = json.loads((study.world / "physics" / "physics_trace.json").read_text())
+    stone, held = study.cert["ablation_dense_sink"], study.cert["ablation_heavy_twoway"]
+    params, buoy, frames, still = trace["params"], trace["buoy"], trace["frames"], trace["frames"][study.still]
+    audit = 'assert [g["tests"] for g in audit.values()]'
+    tests = f"{overlap_tests('verify_flume_geometry.py', audit, 'assert count == 0'):,}"
+    count, steps, mm = len(study.cert["checks"]), f"{facts['total_substeps']:,}", lambda metres: f"{1000 * metres:.1f} mm"
+    answer, solve = power(value("max_fb_n")) + " N", f"{facts['solve_s']:.2f} s"
+    energy = f"{100 * held['relative_mean_ke_change']:+.1f}%".replace("-", "−")
+    kept, density = f"{100 * value('dense_heave_ratio'):.1f}%", f"{100 * value('mean_interior_density_deviation'):.2f}%"
+    heave, surge, pitch = mm(facts["heave_m"]), mm(facts["surge_m"]), f"{facts['peak_pitch_deg']:.1f}°"
+    fluid, skin, gap = f"{facts['n_fluid']:,}", str(facts["n_boundary"]), f"{1000 * facts['min_wall_clearance_m']:.2f} mm"
+    heavy, factor = f"{stone['rho_buoy']:,.0f} kg/m³", f"{held['mass_factor']} times"
+    region = f"x > {1000 * float(re.match(r'x > ([\d.]+) m, f20..f60', held['region'])[1]):g} mm"
+    thick = f"{params['nu'] / 1e-6:g} times"  # water at 20 °C has a kinematic viscosity of 1e-6 m²/s
+    borne = still["fluid_force_n"][2] / (buoy["mass_kg"] * params["g"])
+    if value("free_float_wall_impulse_ns") or not held["pinned"] or still["min_wall_clearance_m"] > 0.012:
+        raise ValueError("Study 05 prose needs a buoy that never touches the glass, and one held perfectly still")
+    return [answer, energy, kept], {
+        ".facts": [
+            f"{count}/{count} checks",
+            f"{fluid} + {skin} particles",
+            f"{answer} third-law residual",
+            f"{density} density error",
+            f"0 / {tests} BVH overlaps",
+            f"{solve} in pure NumPy",
+        ],
+        ".proof": [steps, factor, heavy],
+        ".scope": [
+            f"All {count}/{count} checks",
+            f"{fluid} particles",
+            f"{skin} more",
+            solve,
+            f"{steps} substeps",
+            answer,
+            f"{density} on average",
+            f"+{heave}",
+            f"+{surge}",
+            pitch,
+            heavy,
+            f"{kept} of the heave",
+            factor,
+            f"{energy}",
+            f"0 overlaps in {tests} tests",
+            f"all {params['n_frames']} frames",
+            f"{1000 * params['d_p']:.2f} mm apart",
+            f"{thick} that of water",
+        ],
+        ".chart figcaption": [
+            heave,
+            f"{1000 * stone['final_keel_z_m']:.1f} mm",
+            region,
+            energy.removeprefix("−"),
+            f"{max(f['pitch_deg'] for f in frames):.1f}°",
+            pitch,
+            gap,
+            f"{1000 * value('bore_crest_m'):.1f} mm",
+            f"{1000 * facts['bore_crest_m']:.1f} mm",
+        ],
+        ".three": [
+            mm(still["keel_z_m"]),
+            f"{still['pitch_deg']:.1f}°",
+            mm(still["min_wall_clearance_m"]),
+            f"{abs(still['roll_deg']):.1f}°",
+            f"All {fluid} particles",
+            f"{100 * borne:.0f}% of the buoy",
+        ],
+    }
+
+
 NEW_TO_03 = ("celadon", "shard", "bowl", "voronoi", "ceramic", "89/89")
-NEW_TO_04 = ("scarab", "beetle", "chitin", "tripod", "bvh", "70/70")
+NEW_TO_04 = ("scarab", "beetle", "chitin", "tripod", "16,632", "70/70")
+NEW_TO_05 = ("flume", "buoy", "sluice", "bore wave", "wcsph", "akinci", "mercury", "2,304", "67/67")
 VOTIVE = Study(
     id="votive_dew",
     number="01",
@@ -703,7 +877,7 @@ VOTIVE = Study(
     excerpts=VOTIVE_EXCERPTS,
     trace=votive_trace,
     claims=votive_claims,
-    foreign=("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance", *NEW_TO_03, *NEW_TO_04),
+    foreign=("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance", *NEW_TO_03, *NEW_TO_04, *NEW_TO_05, "bvh"),
     counted=False,
 )
 SCARF = Study(
@@ -730,6 +904,8 @@ SCARF = Study(
         *("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro", "millisecond", "ms physical"),
         *NEW_TO_03,
         *NEW_TO_04,
+        *NEW_TO_05,
+        "bvh",
     ),
 )
 CELADON = Study(
@@ -756,6 +932,8 @@ CELADON = Study(
         *("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro"),
         *("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance"),
         *NEW_TO_04,
+        *NEW_TO_05,
+        "bvh",
     ),
     presets=(0,),
 )
@@ -783,13 +961,43 @@ SCARAB = Study(
         *("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro", "millisecond", "ms physical"),
         *("scarf", "cloth", "silk", "yarn", "56/56", "capstan", "provenance"),
         *NEW_TO_03,
+        *NEW_TO_05,
     ),
     presets=(0,),
     film_code="camera/rig.py",
     offline=(1, 3),
 )
-STUDIES = {study.id: study for study in (VOTIVE, SCARF, CELADON, SCARAB)}
-OTHERS = (SCARF, CELADON, SCARAB)  # all but the one a clean address opens
+FLUME = Study(
+    id="flume_buoy",
+    number="05",
+    title="Flume Buoy",
+    folder="flume/",
+    shots="flume_",
+    passes=("flume_scene.mp4", "flume_materials.mp4", "flume_film.mp4"),
+    edit_clips=(
+        "edit_02_amber_botanical.mp4",
+        "edit_03_liquid_mercury.mp4",
+        "edit_04_bioluminescent_surge.mp4",
+        "edit_05_glacial_melt.mp4",
+    ),
+    still=34,
+    pins={16: "Bore Surge", 34: "Impact & Heave", 56: "Reflection & Righting"},
+    clock=lambda frame: f"{frame / 0.24:.1f} / 300.0 ms physical",
+    camera="side90_flume",
+    excerpts=FLUME_EXCERPTS,
+    trace=flume_trace,
+    claims=flume_claims,
+    foreign=(
+        *("leaf", "dew", "droplet", "neck", "71/71", "satellite", "votive", "macro"),
+        *("scarf", "horn", "cloth", "silk", "yarn", "56/56", "capstan", "provenance"),
+        *NEW_TO_03,
+        *NEW_TO_04,
+    ),
+    presets=(0,),
+    offline=(2, 4),
+)
+STUDIES = {study.id: study for study in (VOTIVE, SCARF, CELADON, SCARAB, FLUME)}
+OTHERS = (SCARF, CELADON, SCARAB, FLUME)  # all but the one a clean address opens
 SHEETS = ("heldout_sheet.png", "ratchet_before_after.png", "physics_diagnostics.png")
 MEDIA = [s.folder + name for s in STUDIES.values() for name in (*s.passes, *s.edit_clips, *SHEETS)]
 
@@ -800,10 +1008,26 @@ def owner(name):
 
 
 def shown_value(value):
-    """One cell of the certificate table. Studies 03 and 04 also certify the order of their phases."""
+    """One cell of the certificate table. Studies 03 to 05 also certify the order of their phases."""
     if isinstance(value, bool):
         return "yes" if value else "no"
+    if isinstance(value, str):  # the SHA-256 of Study 05's particle archive
+        return f"{value[:12]}…"
     return f"{len(value)} in order" if isinstance(value, list) else f"{value:.4g}"
+
+
+# One role by name, several in a loop, or every pane of a tank at once.
+PAINT = re.compile(
+    r'ctx\.paint(?:\(\s*"(\w+)"|_(vessel)\()|for role in \(([^)]*)\):\s+ctx\.paint\(role\b|shaders\.(tank_glass)\('
+)
+
+
+def painted_roles(source):
+    """Every material role an edit repaints, in the order it does so."""
+    roles = []
+    for one, vessel, several, panes in PAINT.findall(source):
+        roles += re.findall(r"\w+", several) or [one or vessel or panes]
+    return [role for role in dict.fromkeys(roles) if role != "weather"]
 
 
 def study_data(study):
@@ -813,10 +1037,14 @@ def study_data(study):
     edits = []
     for edit in manifest["edits"]:
         source = (ROOT / edit["source"]).read_text()
-        painted = re.findall(r'ctx\.paint(?:\(\s*"(\w+)"|_(vessel)\()', source)
-        roles = dict.fromkeys(role or vessel for role, vessel in painted)
-        # Study 04 calls its sun the key. An indoor edit may have neither, and its strongest lamp is the rim strip.
-        lamps = (re.search(rf"\b{lamp}_color=(\([^)]*\))", source) for lamp in ("sun", "key", "rim"))
+        # Studies 04 and 05 call their sun the key. An indoor edit may have neither, and its strongest lamp is
+        # the rim strip. An edit that keeps the color of the base sun leaves it to the default in the rig.
+        rig = (study.world / "lighting" / "rig.py").read_text()
+        lamps = (
+            re.search(rf"\b{lamp}_color(?:: tuple = |=)(\([^)]*\))", text)
+            for text in (source, rig)
+            for lamp in ("sun", "key", "rim")
+        )
         sun = next(filter(None, lamps))
         edits.append(
             {
@@ -826,7 +1054,7 @@ def study_data(study):
                 "path": edit["source"],
                 "apply": edit["featured_lines"],
                 "code": source.rstrip("\n"),
-                "paints": [role for role in roles if role != "weather"],
+                "paints": painted_roles(source),
                 "sun": _srgb(ast.literal_eval(sun[1])),
             }
         )
@@ -1269,6 +1497,42 @@ def check_scarab_camera(report):
     report.check("Study 04 all 21 beetle parts stay in frame", len(parts) == 21 and low.min() >= 0.03 and high.max() <= 0.97, held)
 
 
+def check_flume_camera(report):
+    """Study 05's hero camera, held to the certified trace. The front of the bore only ever runs forward, so it
+    must gain on the frame at every step. The buoy may only slip back where the solver itself carries it back.
+    The frame must hold the whole envelope of the buoy, lantern included, from start to end."""
+    with worlds_importable():
+        from worlds.flume_buoy.camera.rig import STILL_POOL, project
+        from worlds.flume_buoy.physics.solver import ASPECT, HULL, LAMP, SCENE_SCALE
+
+    frames = json.loads((FLUME.world / "physics" / "physics_trace.json").read_text())["frames"]
+    around = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    shell = np.vstack(
+        [
+            np.column_stack((wide * r * np.cos(around), r * np.sin(around), np.full(48, z)))
+            for profile, wide in ((HULL, ASPECT), (LAMP, 1.0))
+            for z, r in profile
+        ]
+    )
+    front, buoy, corners = [], [], []
+    for f in frames:
+        at = lambda points: project("hero", f["frame"], np.atleast_2d(points) * SCENE_SCALE)
+        front.append(at((f["x_front_m"], 0.0, STILL_POOL))[0, 0])
+        buoy.append(at(f["pos_m"])[0, 0])
+        seen = at(turned(shell, f["quat_wxyz"]) + f["pos_m"])
+        corners.append((*seen.min(0), *seen.max(0)))
+    steps, slips = np.diff(front), np.flatnonzero(np.diff(buoy) < 0)
+    path = f"{front[0]:.3f} to {front[-1]:.3f}, smallest step {steps.min():+.5f} at frame {steps.argmin()}"
+    report.check("Study 05 bore never drifts back on screen", len(steps) == 71 and steps.min() > 0, path)
+    carried = np.diff([f["pos_m"][0] for f in frames]) < 0
+    path = f"{buoy[0]:.3f} to {max(buoy):.3f}, slips back only with the returning wave, frames {spans(slips.tolist())}"
+    report.check("Study 05 buoy drifts back only when the water takes it", carried[slips].all() and slips.min() > 53, path)
+    corners = np.array(corners)
+    low, high = corners[:, :2].min(0), corners[:, 2:].max(0)
+    held = f"across {low[0]:.3f} to {high[0]:.3f}, up {low[1]:.3f} to {high[1]:.3f}"
+    report.check("Study 05 whole buoy stays in frame", low.min() >= 0.03 and high.max() <= 0.97, held)
+
+
 def check_lightbox(page, report, study, pending):
     opened, wrong = 0, []
     buttons = page.locator(f"{scope(study)} .zoom")
@@ -1625,7 +1889,7 @@ BAR = """() => {
     return {
         clash: boxes.some((a, i) => a.right > innerWidth || a.top < bar.top || a.bottom > bar.bottom || boxes.slice(i + 1).some(b => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)),
         short: names.some(a => a.offsetHeight < 40),
-        cut: names.length !== 4 || names.some(a => {
+        cut: names.length !== 5 || names.some(a => {
             const link = a.getBoundingClientRect(), text = document.createRange();
             text.selectNodeContents(a);
             const said = text.getBoundingClientRect();
@@ -1728,6 +1992,7 @@ def run(root, allow_pending, only, flags=()):
         data.check(f"page quotes {study.title} exactly", same, "else run --sync")
     check_celadon_camera(data)
     check_scarab_camera(data)
+    check_flume_camera(data)
 
     parts = [name for name in PARTS if only in name]
     server = Server(("127.0.0.1", 0), partial(RangeHandler, directory=str(root)))
@@ -1754,7 +2019,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sync", action="store_true", help="rewrite the data block in index.html and stop")
     parser.add_argument("--allow-pending", action="store_true", help="exit 0 even if some media is not rendered yet")
-    parser.add_argument("--only", default="", help="run only the parts whose name contains this, such as '04' or 'mobile'")
+    parser.add_argument("--only", default="", help="run only the parts whose name contains this, such as '05' or 'mobile'")
     parser.add_argument("--no-gpu", action="store_true", help="draw on the CPU, so a render in progress keeps the GPU")
     parser.add_argument("--root", type=Path, default=ROOT, help="site root to serve, for testing a copy")
     args = parser.parse_args()
