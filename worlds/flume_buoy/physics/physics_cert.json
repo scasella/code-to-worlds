@@ -1,0 +1,488 @@
+{
+  "all_passed": true,
+  "summary": {
+    "n_fluid": 3328,
+    "n_boundary": 452,
+    "rebuilds": 252,
+    "heave_m": 0.018385352503697674,
+    "surge_m": 0.032804745314835744,
+    "peak_pitch_deg": 56.779325919346135,
+    "peak_roll_deg": 2.2083899794862285,
+    "min_keel_z_m": 0.007630760883619024,
+    "final_keel_z_m": 0.023055101152889477,
+    "min_wall_clearance_m": 0.0012495341569121327,
+    "min_buoy_sdf_m": 0.0011980748117352059,
+    "bore_crest_m": 0.04352983860740703,
+    "solve_s": 8.33687529200688,
+    "warm_steps": 150,
+    "total_substeps": 1440,
+    "submerged_fraction_bounds": [
+      [
+        0.5025937628273333,
+        0.5082018123945593
+      ],
+      [
+        0.49944692778200145,
+        0.5049488757501864
+      ],
+      [
+        0.4919101693109891,
+        0.4978473421459509
+      ]
+    ],
+    "neighbor_comparisons": 252,
+    "max_force_error_n": 7.760949074445342e-18,
+    "max_torque_error_nm": 6.801695086268902e-20
+  },
+  "ablation_dense_sink": {
+    "n_fluid": 3328,
+    "n_boundary": 452,
+    "rebuilds": 264,
+    "heave_m": 0.0,
+    "surge_m": 0.020429403242065117,
+    "peak_pitch_deg": 21.70784242243935,
+    "peak_roll_deg": 5.3584028797548156,
+    "min_keel_z_m": 0.0004994872543424033,
+    "final_keel_z_m": 0.0005043633004220231,
+    "min_wall_clearance_m": 0.0004994872543424033,
+    "min_buoy_sdf_m": 0.0012066500421939559,
+    "bore_crest_m": 0.04015078564879455,
+    "rho_buoy": 2600.0,
+    "max_rebound_ratio": 0.02080111529638829
+  },
+  "ablation_heavy_twoway": {
+    "n_fluid": 3328,
+    "n_boundary": 452,
+    "rebuilds": 232,
+    "heave_m": 0.0,
+    "surge_m": 0.0,
+    "peak_pitch_deg": 0.0,
+    "peak_roll_deg": 0.0,
+    "min_keel_z_m": 0.0081,
+    "final_keel_z_m": 0.0081,
+    "min_wall_clearance_m": 0.0055,
+    "min_buoy_sdf_m": 0.001206506856528629,
+    "bore_crest_m": 0.03472317614388919,
+    "mass_factor": 50,
+    "pinned": true,
+    "region": "x > 0.048 m, f20..f60 inclusive",
+    "relative_l1_ke_shift": 0.18862576063876804,
+    "relative_mean_ke_change": -0.14680996003885127,
+    "nominal_mean_ke_j": 0.00023078173782551582,
+    "pinned_mean_ke_j": 0.0001969006801176552
+  },
+  "checks": {
+    "scene_scale": {
+      "value": 100.0,
+      "op": "==",
+      "threshold": 100.0,
+      "passed": true
+    },
+    "g": {
+      "value": 9.81,
+      "op": "==",
+      "threshold": 9.81,
+      "passed": true
+    },
+    "rho_0": {
+      "value": 1000.0,
+      "op": "==",
+      "threshold": 1000.0,
+      "passed": true
+    },
+    "fps": {
+      "value": 24,
+      "op": "==",
+      "threshold": 24,
+      "passed": true
+    },
+    "n_frames": {
+      "value": 72,
+      "op": "==",
+      "threshold": 72,
+      "passed": true
+    },
+    "time_scale": {
+      "value": 10.0,
+      "op": "==",
+      "threshold": 10.0,
+      "passed": true
+    },
+    "duration_phys_s": {
+      "value": 0.3,
+      "op": "==",
+      "threshold": 0.3,
+      "passed": true
+    },
+    "duration_film_s": {
+      "value": 3.0,
+      "op": "==",
+      "threshold": 3.0,
+      "passed": true
+    },
+    "gamma": {
+      "value": 7,
+      "op": "==",
+      "threshold": 7,
+      "passed": true
+    },
+    "rho_buoy": {
+      "value": 520.0,
+      "op": "==",
+      "threshold": 520.0,
+      "passed": true
+    },
+    "solve_s": {
+      "value": 8.33687529200688,
+      "op": "<=",
+      "threshold": 15.0,
+      "passed": true
+    },
+    "substeps": {
+      "value": 1440,
+      "op": ">=",
+      "threshold": 1440,
+      "passed": true
+    },
+    "cfl": {
+      "value": 0.49756270821085635,
+      "op": "<=",
+      "threshold": 0.5,
+      "passed": true
+    },
+    "xsph": {
+      "value": 0.04,
+      "op": "<=",
+      "threshold": 0.04,
+      "passed": true
+    },
+    "trace_bytes": {
+      "value": 96286,
+      "op": "<",
+      "threshold": 1000000,
+      "passed": true
+    },
+    "archive_digest": {
+      "value": "6929dc966b92fffe3ffbd8f85b576d411b06e2c3925d099c1e396a872b7f1077",
+      "op": "==",
+      "threshold": "6929dc966b92fffe3ffbd8f85b576d411b06e2c3925d099c1e396a872b7f1077",
+      "passed": true
+    },
+    "archive_payload": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "boundary_samples": {
+      "value": 452,
+      "op": "==",
+      "threshold": 452,
+      "passed": true
+    },
+    "boundary_surface_error_m": {
+      "value": 1.3024535634833258e-18,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "frames": {
+      "value": 72,
+      "op": "==",
+      "threshold": 72,
+      "passed": true
+    },
+    "phases": {
+      "value": [
+        "hydrostatic_hold",
+        "bore_surge",
+        "buoy_impact_heave",
+        "wall_reflection_righting"
+      ],
+      "op": "==",
+      "threshold": [
+        "hydrostatic_hold",
+        "bore_surge",
+        "buoy_impact_heave",
+        "wall_reflection_righting"
+      ],
+      "passed": true
+    },
+    "particle_count": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "boundary_count": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "rebuilds_compared": {
+      "value": 252,
+      "op": "==",
+      "threshold": 252,
+      "passed": true
+    },
+    "neighbor_set_errors": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "max_reused_pair_displacement_bound_m": {
+      "value": 0.0007999703516318946,
+      "op": "<",
+      "threshold": 0.0008,
+      "passed": true
+    },
+    "sound_speed_mps": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "kinematic_viscosity": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "buoy_mass_kg": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "positive_inertia": {
+      "value": 1.9995578607996577e-08,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "fluid_mass_rel_drift": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "finite_at_every_step": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "mean_interior_density_deviation": {
+      "value": 0.004642864043544215,
+      "op": "<=",
+      "threshold": 0.025,
+      "passed": true
+    },
+    "mean_all_particle_density_deviation": {
+      "value": 0.013753068112231101,
+      "op": "<=",
+      "threshold": 0.025,
+      "passed": true
+    },
+    "max_global_mean_density_deviation": {
+      "value": 0.017811067451975027,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    },
+    "max_ff_n": {
+      "value": 2.3777737682529384e-16,
+      "op": "<",
+      "threshold": 1e-15,
+      "passed": true
+    },
+    "max_fb_n": {
+      "value": 7.760949074445342e-18,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "max_fb_nm": {
+      "value": 6.801695086268902e-20,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "max_step_error": {
+      "value": 5.402579425495269e-16,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "free_float_wall_impulse_ns": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "f00_mean_speed_mps": {
+      "value": 0.004465488251298666,
+      "op": "<",
+      "threshold": 0.04,
+      "passed": true
+    },
+    "f00_keel_m": {
+      "value": 0.007645922792122024,
+      "op": ">=",
+      "threshold": 0.004,
+      "passed": true
+    },
+    "max_pre_wave_acceleration_mps2": {
+      "value": 0.6422133231412079,
+      "op": "<",
+      "threshold": 1.5,
+      "passed": true
+    },
+    "archimedes_max_relative_error": {
+      "value": 0.054018905171174914,
+      "op": "<=",
+      "threshold": 0.12,
+      "passed": true
+    },
+    "bore_crest_m": {
+      "value": 0.029784913841086193,
+      "op": ">=",
+      "threshold": 0.022,
+      "passed": true
+    },
+    "heave_m": {
+      "value": 0.018385352503697674,
+      "op": ">=",
+      "threshold": 0.009,
+      "passed": true
+    },
+    "surge_m": {
+      "value": 0.032804745314835744,
+      "op": ">=",
+      "threshold": 0.01,
+      "passed": true
+    },
+    "pitch_liveness_deg": {
+      "value": 56.779325919346135,
+      "op": ">=",
+      "threshold": 12.0,
+      "passed": true
+    },
+    "peak_pitch_deg": {
+      "value": 56.779325919346135,
+      "op": "<",
+      "threshold": 65.0,
+      "passed": true
+    },
+    "peak_roll_deg": {
+      "value": 2.2083899794862285,
+      "op": "<",
+      "threshold": 65.0,
+      "passed": true
+    },
+    "min_wall_clearance_m": {
+      "value": 0.0012495341569121327,
+      "op": ">=",
+      "threshold": 0.0005,
+      "passed": true
+    },
+    "gate_lift_error_m": {
+      "value": 4.163336342344337e-17,
+      "op": "<",
+      "threshold": 1e-12,
+      "passed": true
+    },
+    "gate_clearance_lower_bound_m": {
+      "value": 0.007173919069293483,
+      "op": ">=",
+      "threshold": 0.0005,
+      "passed": true
+    },
+    "escaped_particles": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "gate_penetrations": {
+      "value": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    },
+    "min_buoy_sdf_m": {
+      "value": 0.0011980733556718804,
+      "op": ">=",
+      "threshold": -0.0001,
+      "passed": true
+    },
+    "dense_min_keel_m": {
+      "value": 0.0004994872543424033,
+      "op": "<=",
+      "threshold": 0.002,
+      "passed": true
+    },
+    "dense_final_keel_m": {
+      "value": 0.0005043633004220231,
+      "op": "<=",
+      "threshold": 0.002,
+      "passed": true
+    },
+    "dense_heave_ratio": {
+      "value": 0.02080111529638829,
+      "op": "<",
+      "threshold": 0.35,
+      "passed": true
+    },
+    "dense_min_sdf_m": {
+      "value": 0.0012066500421939559,
+      "op": ">=",
+      "threshold": -0.0001,
+      "passed": true
+    },
+    "dense_finite": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "pinned_mass_ratio": {
+      "value": 50.0,
+      "op": "==",
+      "threshold": 50.0,
+      "passed": true
+    },
+    "pinned_motion_m": {
+      "value": 0.0,
+      "op": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    "pinned_kinetic_energy_shift": {
+      "value": 0.18862576063876804,
+      "op": ">=",
+      "threshold": 0.1,
+      "passed": true
+    },
+    "pinned_mean_ke_change": {
+      "value": 0.14680996003885127,
+      "op": ">=",
+      "threshold": 0.1,
+      "passed": true
+    },
+    "pinned_finite": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    },
+    "identical_fill": {
+      "value": true,
+      "op": "==",
+      "threshold": true,
+      "passed": true
+    }
+  }
+}
